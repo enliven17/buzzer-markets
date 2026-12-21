@@ -33,6 +33,7 @@ class WalletOps internal constructor(private val ops: AdapterOperations, val own
 class Wallet(private val prefs: Prefs) {
     // MWA requires the icon to be relative; wallets resolve it against the identity URI, giving https://buzzer-markets.vercel.app/favicon.ico.
     // The saved auth token is reused, so later sessions reauthorize silently instead of prompting again.
+    // If the wallet refuses it (for example one saved under the old https://buzzer.markets identity), session() drops it and authorizes fresh.
     private val adapter = MobileWalletAdapter(
         ConnectionIdentity(Uri.parse("https://buzzer-markets.vercel.app"), Uri.parse("favicon.ico"), "Buzzer"),
     ).apply { blockchain = Solana.Devnet }
@@ -54,13 +55,17 @@ class Wallet(private val prefs: Prefs) {
      */
     suspend fun <T> session(sender: ActivityResultSender, block: suspend WalletOps.() -> T): T {
         var attempt = 0
+        var fresh = false
         while (true) {
             lifecycle?.withResumed { }
             // Kept outside the wallet result: a timeout while closing must not lose work that already landed.
             var out: Result<T>? = null
+            val hadToken = adapter.authToken != null
+            Log.i(TAG, "Association started (attempt ${attempt + 1}, ${if (hadToken) "reusing saved token" else "fresh authorize"})")
             val res = adapter.transact(sender) { auth ->
                 val key = auth.accounts.firstOrNull()?.publicKey ?: throw WalletException("Wallet returned no account")
                 val owner = Base58.encode(key)
+                Log.i(TAG, "Authorized $owner")
                 prefs.connected(owner, auth.authToken)
                 out = runCatching { WalletOps(this, owner).block() }
             }
@@ -79,6 +84,14 @@ class Wallet(private val prefs: Prefs) {
                 is TransactionResult.Failure -> {
                     Log.e(TAG, "Wallet session failed (attempt ${attempt + 1}): ${res.message}", res.e)
                     if (clusterError(res.message, res.e)) throw WalletException(TESTNET_MODE)
+                    // A token from an older identity or a reset wallet is refused without any prompt, so drop it and authorize fresh once.
+                    if (!fresh && staleToken(hadToken, res.message)) {
+                        Log.w(TAG, "Saved auth token refused, clearing it and authorizing fresh")
+                        adapter.authToken = null
+                        prefs.current().owner?.let { prefs.connected(it, null) }
+                        fresh = true
+                        continue
+                    }
                     val transient = transient(res)
                     if (transient && attempt < RETRIES) {
                         attempt++
@@ -111,6 +124,13 @@ class Wallet(private val prefs: Prefs) {
     }
 
     companion object {
+        /**
+         * True when a failed session was most likely caused by the saved token: the wallet answered "auth token invalid" (-1),
+         * or it never answered a silent reauthorize. Association failures are not the token's fault.
+         */
+        internal fun staleToken(hadToken: Boolean, message: String): Boolean =
+            hadToken && (message == "Auth token invalid" || message == "Timed out while waiting for result")
+
         private const val TAG = "BuzzerWallet"
         private const val RETRIES = 2
         const val NO_WALLET = "No Solana wallet found. Install one that supports devnet."
