@@ -50,7 +50,7 @@ fun SetupSteps(readiness: Readiness?, running: Step?, modifier: Modifier = Modif
     val steps = Step.entries
     val current = running ?: steps.firstOrNull { readiness?.done(it) != true }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             steps.forEach { step ->
                 val done = readiness?.done(step) == true
                 val now = step == current
@@ -78,10 +78,14 @@ private fun DrawScope.check(ink: Color) {
     drawPath(Path().apply { moveTo(w * 0.2f, w * 0.52f); lineTo(w * 0.42f, w * 0.74f); lineTo(w * 0.8f, w * 0.3f) }, ink, style = stroke())
 }
 
-/** Small glyphs: drop (funds), person (account), arrow into tray (deposit), card (membership), bolt (live). */
+/** Small glyphs: link (wallet), drop (funds), person (account), arrow into tray (deposit), card (membership), bolt (live). */
 private fun DrawScope.icon(step: Step, ink: Color) {
     val w = size.width
     when (step) {
+        Step.Connect -> {
+            drawRoundRect(ink, Offset(w * 0.06f, w * 0.3f), Size(w * 0.5f, w * 0.4f), CornerRadius(w * 0.2f), style = stroke())
+            drawRoundRect(ink, Offset(w * 0.44f, w * 0.3f), Size(w * 0.5f, w * 0.4f), CornerRadius(w * 0.2f), style = stroke())
+        }
         Step.Faucet -> drawPath(Path().apply {
             moveTo(w * 0.5f, w * 0.08f)
             cubicTo(w * 0.8f, w * 0.45f, w * 0.84f, w * 0.6f, w * 0.84f, w * 0.64f)

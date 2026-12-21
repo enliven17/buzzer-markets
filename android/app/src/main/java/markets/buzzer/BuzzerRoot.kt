@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,10 +22,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -34,7 +31,6 @@ import kotlinx.coroutines.launch
 import markets.buzzer.feature.intro.IntroScreen
 import markets.buzzer.feature.main.MainScreen
 import markets.buzzer.feature.onboarding.OnboardingScreen
-import markets.buzzer.feature.paywall.PaywallScreen
 import markets.buzzer.ui.components.LocalRootScope
 import markets.buzzer.ui.components.LocalSharedScope
 import markets.buzzer.ui.components.Spinner
@@ -44,22 +40,15 @@ import markets.buzzer.ui.theme.LocalMotion
 sealed interface Gate {
     data object Intro : Gate
     data object Loading : Gate
-    data class Onboarding(val resume: Boolean) : Gate
-    data class Paywall(val owner: String) : Gate
-    data class Main(val owner: String) : Gate
+    data object Onboarding : Gate
+    /** Browsing needs no wallet; [owner] is null until the user connects at their first bet. */
+    data class Main(val owner: String?) : Gate
 }
 
 class GateViewModel(private val app: AppContainer) : ViewModel() {
-    private val checkFailed = MutableStateFlow(false)
-
-    val gate: StateFlow<Gate> = combine(app.prefs.session, app.accounts.readiness, checkFailed, app.paywallHold) { s, r, failed, hold ->
-        when {
-            s.owner == null -> Gate.Onboarding(resume = s.onboarded)
-            r?.hasPass == true && !hold -> Gate.Main(s.owner)
-            r != null || failed -> Gate.Paywall(s.owner)
-            else -> Gate.Loading
-        }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, Gate.Loading)
+    // No payment gate: onboarding teaches, then the app opens. The pass is asked for at the first bet.
+    val gate: StateFlow<Gate> = app.prefs.session.map { s -> if (s.onboarded || s.owner != null) Gate.Main(s.owner) else Gate.Onboarding }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Gate.Loading)
 
     /** Collected during the intro only to warm the market poll before Live opens. */
     val featured: StateFlow<Double?> = app.markets.markets.map { it?.firstOrNull()?.yesPrice }
@@ -70,15 +59,11 @@ class GateViewModel(private val app: AppContainer) : ViewModel() {
             app.wallet.restore()
             app.prefs.session.map { it.owner }.distinctUntilChanged().collect { owner ->
                 app.accounts.clear()
-                checkFailed.value = false
-                if (owner != null) runCatching { app.accounts.refresh(owner) }.onFailure { checkFailed.value = true }
+                if (owner != null) runCatching { app.accounts.refresh(owner) }
             }
         }
     }
 }
-
-// Any valid address works for read-only preview; account reads just come back empty.
-private const val PREVIEW_OWNER = "11111111111111111111111111111111"
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -92,12 +77,10 @@ fun BuzzerRoot() {
     val preview = LocalPreview.current
     val screen = when {
         intro -> Gate.Intro
-        preview == "paywall" || preview == "pass" -> Gate.Paywall(PREVIEW_OWNER)
-        preview != null -> Gate.Main(PREVIEW_OWNER)
+        preview == "onboarding" -> Gate.Onboarding
+        preview != null -> Gate.Main(null)
         else -> gate
     }
-
-    if (preview != null) LaunchedEffect(Unit) { runCatching { app.accounts.refresh(PREVIEW_OWNER) } }
 
     SharedTransitionLayout(Modifier.fillMaxSize().background(Buzzer.colors.background)) {
         CompositionLocalProvider(LocalSharedScope provides this) {
@@ -115,8 +98,7 @@ fun BuzzerRoot() {
                                 intro = false
                             }
                             Gate.Loading -> Spinner(Modifier.align(Alignment.Center))
-                            is Gate.Onboarding -> OnboardingScreen(resume = s.resume)
-                            is Gate.Paywall -> PaywallScreen(owner = s.owner)
+                            Gate.Onboarding -> OnboardingScreen()
                             is Gate.Main -> MainScreen(owner = s.owner)
                         }
                     }

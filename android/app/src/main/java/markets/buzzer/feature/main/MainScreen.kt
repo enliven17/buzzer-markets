@@ -58,7 +58,7 @@ private data class Tab(val label: String, val route: Any)
 private val tabs = listOf(Tab("Live", LiveRoute), Tab("Portfolio", PortfolioRoute), Tab("Profile", ProfileRoute))
 
 @Composable
-fun MainScreen(owner: String) {
+fun MainScreen(owner: String?) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val dest = entry?.destination
@@ -79,7 +79,7 @@ fun MainScreen(owner: String) {
             composable<LiveRoute> { Scoped(this) { LiveScreen(owner, openMarket) } }
             composable<PortfolioRoute> { Scoped(this) { PortfolioScreen(owner, openMarket, browse = { nav.navigate(LiveRoute) }) } }
             composable<ProfileRoute> { Scoped(this) { ProfileScreen(owner) } }
-            composable<MarketRoute> { Scoped(this) { MarketScreen(owner, it.toRoute<MarketRoute>(), back = { nav.popBackStack() }) } }
+            composable<MarketRoute> { Scoped(this) { MarketScreen(it.toRoute<MarketRoute>(), back = { nav.popBackStack() }, open = { id -> openMarket(id, null) }) } }
         }
         if (dest?.hasRoute(MarketRoute::class) != true) {
             TabBar(

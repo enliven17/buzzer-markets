@@ -25,7 +25,15 @@ class OnboardingViewModel(private val app: AppContainer) : ViewModel() {
         s.copy(sports = if (sport in s.sports) s.sports - sport else s.sports + sport)
     }
 
-    /** Saving the owner flips the app gate to the paywall or the main app. */
+    /** Skips the wallet: browsing is free and the wallet is asked for at the first bet. */
+    fun later() {
+        viewModelScope.launch {
+            app.prefs.setSports(_state.value.sports)
+            app.prefs.setOnboarded()
+        }
+    }
+
+    /** Saving the owner also marks onboarding done, which opens the app. */
     fun connect(sender: ActivityResultSender) {
         if (_state.value.connecting) return
         _state.update { it.copy(connecting = true, error = null) }

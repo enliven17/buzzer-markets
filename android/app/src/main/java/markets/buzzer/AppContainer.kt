@@ -4,11 +4,12 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 import markets.buzzer.data.AccountRepo
 import markets.buzzer.data.MarketsRepo
 import markets.buzzer.data.api.BuzzerApi
 import markets.buzzer.data.api.SolanaRpc
+import markets.buzzer.data.api.Espn
+import markets.buzzer.data.chain.ActivityReader
 import markets.buzzer.data.chain.ChainReader
 import markets.buzzer.data.prefs.Prefs
 import markets.buzzer.data.wallet.Trader
@@ -25,15 +26,14 @@ class AppContainer(context: Context) {
         .build()
     val api = BuzzerApi(http, BuildConfig.API_BASE.trimEnd('/'))
     private val rpc = SolanaRpc(http)
+    val espn = Espn(http)
     val prefs = Prefs(context)
     val wallet = Wallet(prefs)
     val trader = Trader(api, rpc, wallet)
-    val accounts = AccountRepo(api, ChainReader(rpc), trader)
+    val accounts = AccountRepo(api, ChainReader(rpc), trader, wallet)
+    val activity = ActivityReader(rpc)
     val markets = MarketsRepo(api, scope)
 
     // The intro plays once per process.
     var introPlayed = false
-
-    // Keeps the paywall on screen after purchase so the activation can play out.
-    val paywallHold = MutableStateFlow(false)
 }

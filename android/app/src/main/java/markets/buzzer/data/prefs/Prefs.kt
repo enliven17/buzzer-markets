@@ -39,6 +39,9 @@ class Prefs(private val context: Context) {
         if (authToken != null) it[tokenKey] = authToken else it.remove(tokenKey)
     }
 
+    /** Finished onboarding without a wallet; browsing is free. */
+    suspend fun setOnboarded() = context.store.edit { it[onboardedKey] = true }
+
     suspend fun disconnect() = context.store.edit {
         it.remove(ownerKey)
         it.remove(tokenKey)

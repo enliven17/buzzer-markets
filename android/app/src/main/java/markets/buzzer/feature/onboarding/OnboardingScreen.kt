@@ -33,19 +33,20 @@ import markets.buzzer.ui.components.Header
 import markets.buzzer.ui.components.PageCount
 import markets.buzzer.feature.intro.rememberHeroTeams
 import markets.buzzer.ui.components.VinylDisc
+import markets.buzzer.ui.components.GhostButton
 import markets.buzzer.ui.components.PrimaryButton
 import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.theme.Buzzer
 
-private const val PAGES = 4
+private const val PAGES = 5
 
 @Composable
-fun OnboardingScreen(resume: Boolean) {
+fun OnboardingScreen() {
     val app = LocalApp.current
     val sender = LocalSender.current
     val vm = viewModel { OnboardingViewModel(app) }
     val state by vm.state.collectAsStateWithLifecycle()
-    val pager = rememberPagerState(initialPage = if (resume) PAGES - 1 else 0) { PAGES }
+    val pager = rememberPagerState { PAGES }
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == PAGES - 1
 
@@ -78,19 +79,23 @@ fun OnboardingScreen(resume: Boolean) {
                 when (page) {
                     0 -> {
                         Box(visual) { HeroTile(hero) }
-                        Box(copy) { PageText("Call the game live") }
+                        Box(copy) { PageText("Every disc is a game") }
                     }
                     1 -> {
                         Box(visual) { MovingPriceDemo() }
-                        Box(copy) { PageText("Prices move with play") }
+                        Box(copy) { PageText("Prices move with every play") }
                     }
                     2 -> {
-                        Box(copy) { PageText("Pick your sports") }
-                        Box(visual) { SportPicker(state.sports, vm::toggle) }
+                        Box(visual) { TradeDemo() }
+                        Box(copy) { PageText("Tap Yes or No to trade") }
+                    }
+                    3 -> {
+                        Box(visual) { SettleDemo() }
+                        Box(copy) { PageText("The AI settles every game") }
                     }
                     else -> {
                         Box(visual) { rememberHeroTeams().let { (away, home) -> VinylDisc(away, home, 150.dp, hero) } }
-                        Box(copy) { PageText("Connect your wallet", "Devnet only. Your keys stay in your wallet.") }
+                        Box(copy) { PageText("Connect when you bet", "Browse free. Your wallet is only needed to trade.") }
                     }
                 }
             }
@@ -103,13 +108,13 @@ fun OnboardingScreen(resume: Boolean) {
             PageCount(PAGES, pager.currentPage)
             Spacer(Modifier.height(4.dp))
             ErrorLine(state.error)
+            // The wallet is optional here: "Later" opens Live, and the wallet is asked for at the first bet.
             PrimaryButton(
-                text = if (last) "Connect wallet" else "Continue",
-                loading = state.connecting,
-                enabled = !(pager.currentPage == 2 && state.sports.isEmpty()),
+                text = if (last) "Later" else "Continue",
                 modifier = Modifier.widthIn(max = 342.dp).fillMaxWidth(),
-                onClick = { if (last) vm.connect(sender) else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                onClick = { if (last) vm.later() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
             )
+            if (last) GhostButton("Connect wallet", { vm.connect(sender) }, Modifier.widthIn(max = 342.dp).fillMaxWidth(), enabled = !state.connecting)
         }
     }
 }

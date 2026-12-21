@@ -1,5 +1,12 @@
 package markets.buzzer.feature.profile
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import markets.buzzer.ui.components.ErrorLine
+import markets.buzzer.ui.components.PrimaryButton
+import markets.buzzer.feature.paywall.MembershipSheet
+import markets.buzzer.LocalSender
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,8 +40,9 @@ import markets.buzzer.ui.components.usd
 import markets.buzzer.ui.theme.Buzzer
 
 @Composable
-fun ProfileScreen(owner: String) {
+fun ProfileScreen(owner: String?) {
     val app = LocalApp.current
+    val sender = LocalSender.current
     val readiness by app.accounts.readiness.collectAsStateWithLifecycle()
     val session by app.prefs.session.collectAsStateWithLifecycle(initialValue = null)
     val clipboard = LocalClipboardManager.current
@@ -42,28 +50,42 @@ fun ProfileScreen(owner: String) {
     val c = Buzzer.colors
     val expires = readiness?.chain?.passExpires
     val sports = session?.sports.orEmpty().let { picked -> SPORTS.filter { it.first in picked }.joinToString { it.second } }
+    var membership by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
         Header("[profile]")
         Column(
             Modifier.padding(horizontal = 24.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.shading).padding(vertical = 8.dp),
         ) {
-            InfoRow("Wallet", shortAddress(owner), Modifier.pressable { clipboard.setText(AnnotatedString(owner)) })
+            owner?.let { InfoRow("Wallet", shortAddress(it), Modifier.pressable { clipboard.setText(AnnotatedString(it)) }) }
+            // Buying or extending outside a bet.
+            InfoRow("Membership", if (readiness?.hasPass == true && expires != null) "Until ${dateText(expires)}" else "Join", Modifier.pressable { membership = true })
+            if (owner != null) {
+                InfoRow("Trading balance", usd(readiness?.account?.balance ?: 0.0))
+                InfoRow("Live trading", if (readiness?.account?.delegated == true) "On" else "Off")
+            }
             InfoRow("Network", "Solana devnet")
-            InfoRow("[membership]", if (readiness?.hasPass == true && expires != null) "Active until ${dateText(expires)}" else "Inactive")
-            InfoRow("Trading balance", usd(readiness?.account?.balance ?: 0.0))
-            InfoRow("Live trading", if (readiness?.account?.delegated == true) "On" else "Off")
             InfoRow("Sports", sports.ifBlank { "All" })
         }
-        Txt("Tap the wallet row to copy the full address.", Buzzer.type.footnote, Modifier.padding(horizontal = 24.dp, vertical = 12.dp), color = c.secondaryLabel)
-        TintButton(
-            "Disconnect",
-            up = false,
-            large = true,
-            onClick = { scope.launch { app.wallet.disconnect() } },
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp).fillMaxWidth(),
-        )
+        ErrorLine(error, Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        if (owner == null) {
+            PrimaryButton(
+                "Connect wallet",
+                { scope.launch { error = runCatching { app.wallet.connect(sender) }.exceptionOrNull()?.message } },
+                Modifier.padding(horizontal = 24.dp, vertical = 12.dp).fillMaxWidth(),
+            )
+        } else {
+            TintButton(
+                "Disconnect",
+                up = false,
+                large = true,
+                onClick = { scope.launch { app.wallet.disconnect() } },
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp).fillMaxWidth(),
+            )
+        }
     }
+    if (membership) MembershipSheet(order = null, onDismiss = { membership = false })
 }
 
 @Composable

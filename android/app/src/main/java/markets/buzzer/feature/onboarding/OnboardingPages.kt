@@ -1,5 +1,9 @@
 package markets.buzzer.feature.onboarding
 
+import markets.buzzer.ui.theme.LocalMotion
+import markets.buzzer.ui.components.TintButton
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,12 +35,10 @@ import markets.buzzer.ui.components.CheckBadge
 import markets.buzzer.ui.components.DeltaChip
 import markets.buzzer.ui.components.LiveTag
 import markets.buzzer.feature.intro.rememberHeroTeams
-import markets.buzzer.ui.components.PlainDisc
 import markets.buzzer.ui.components.VinylDisc
 import markets.buzzer.ui.components.RollingText
 import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.components.pct
-import markets.buzzer.ui.components.pressable
 import markets.buzzer.ui.theme.Buzzer
 import kotlin.random.Random
 
@@ -90,26 +92,34 @@ fun MovingPriceDemo() {
     }
 }
 
+/** "Tap Yes or No": the two buttons take turns being pressed, as a thumb would. */
 @Composable
-fun SportPicker(selected: Set<String>, onToggle: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        SPORTS.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                row.forEach { (key, label) -> SportDisc(label, key in selected) { onToggle(key) } }
-            }
+fun TradeDemo() {
+    val (away, home) = rememberHeroTeams()
+    val reduced = LocalMotion.current.reduced
+    var yes by remember { mutableStateOf(true) }
+    LaunchedEffect(reduced) { if (!reduced) while (true) { delay(1_300); yes = !yes } }
+    val pressYes by animateFloatAsState(if (yes) 0.94f else 1f, spring(dampingRatio = 0.45f, stiffness = 500f), label = "yes")
+    val pressNo by animateFloatAsState(if (!yes) 0.94f else 1f, spring(dampingRatio = 0.45f, stiffness = 500f), label = "no")
+    Column(Modifier.widthIn(max = 342.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        VinylDisc(away, home, 150.dp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TintButton("Yes 64\u00A2", up = true, onClick = {}, modifier = Modifier.weight(1f).graphicsLayer { scaleX = pressYes; scaleY = pressYes }, large = true)
+            TintButton("No 36\u00A2", up = false, onClick = {}, modifier = Modifier.weight(1f).graphicsLayer { scaleX = pressNo; scaleY = pressNo }, large = true)
         }
     }
 }
 
+/** "The AI settles": the record slows to a stop and a check lands on it. */
 @Composable
-private fun SportDisc(label: String, on: Boolean, onClick: () -> Unit) {
-    val c = Buzzer.colors
-    Column(Modifier.pressable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box {
-            Box(Modifier.padding(4.dp).graphicsLayer { alpha = if (on) 1f else 0.45f }) { PlainDisc(96.dp, spin = on) }
-            if (on) CheckBadge(Modifier.align(Alignment.TopEnd))
-        }
-        Spacer(Modifier.height(8.dp))
-        Txt(label, Buzzer.type.subheadMedium, color = if (on) c.label else c.secondaryLabel)
+fun SettleDemo() {
+    val (away, home) = rememberHeroTeams()
+    val reduced = LocalMotion.current.reduced
+    var settled by remember { mutableStateOf(reduced) }
+    LaunchedEffect(Unit) { while (!reduced) { delay(1_800); settled = !settled } }
+    val pop by animateFloatAsState(if (settled) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 300f), label = "check")
+    Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
+        VinylDisc(away, home, 180.dp, spin = !settled)
+        Box(Modifier.align(Alignment.TopEnd).graphicsLayer { scaleX = pop * 1.6f; scaleY = pop * 1.6f; alpha = pop }) { CheckBadge() }
     }
 }
