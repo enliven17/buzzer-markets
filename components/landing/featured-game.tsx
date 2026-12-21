@@ -12,7 +12,7 @@ import { useGame, useMarketDetail } from "@/hooks/use-games";
 import { useLivePrice } from "@/hooks/use-live-price";
 import type { BoardItem } from "@/lib/data";
 import { formatCents } from "@/lib/format";
-import { isLive, isReplayMarket } from "@/lib/games";
+import { isLive, isReplayMarket, lateLabel } from "@/lib/games";
 import { cn } from "@/lib/utils";
 
 /** The landing hero: one game in play with its score, the moving price, and one tap to trade. */
@@ -25,6 +25,7 @@ export function FeaturedGame({ item }: { item: BoardItem }) {
   const points = market ? [...market.history.filter((p) => p.t >= game.start - 600), { t: (market.history.at(-1)?.t ?? game.start) + 1, p: price, v: 0 }] : [];
   const href = `/market/${game.marketId}`;
   const replay = game.replay || (market ? isReplayMarket(market) : false);
+  const late = market ? lateLabel(market) : null;
   const tap =
     "body-semibold tabular flex h-54 flex-1 items-center justify-center rounded-12 transition-[opacity,transform] hover:opacity-80 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-background-dark";
 
@@ -35,6 +36,7 @@ export function FeaturedGame({ item }: { item: BoardItem }) {
         <span className="footnote tabular text-secondary-label-aa">{game.clock}</span>
         {isLive(game) && <LiveDot />}
         {replay && <ReplayChip />}
+        {late && <ReplayChip label={late} />}
       </div>
       <div className="flex items-center gap-16">
         <Disc home={game.home} away={game.away} spinning={isLive(game)} className="w-[72px] sm:w-[84px]" />

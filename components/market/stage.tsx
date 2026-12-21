@@ -11,7 +11,7 @@ import { type Game, isLive } from "@/lib/games";
 import { cn } from "@/lib/utils";
 
 /** The market's header: its record (spin follows the price), the rolling chance and delta, the score and clock. */
-export function MarketStage({ game, gameId, question, price, delta, replay }: { game: Game | null; gameId: string; question: string; price: number; delta: number; replay: boolean }) {
+export function MarketStage({ game, gameId, question, price, delta, replay, late }: { game: Game | null; gameId: string; question: string; price: number; delta: number; replay: boolean; late?: string | null }) {
   const live = game ? isLive(game) : false;
   const rotor = useMomentumSpin(price, live);
   const dir = delta > 0.0005 ? "up" : delta < -0.0005 ? "down" : null;
@@ -43,6 +43,7 @@ export function MarketStage({ game, gameId, question, price, delta, replay }: { 
             <span className="note-mono text-secondary-label-aa">{game.state === "pre" ? "Not started" : game.clock}</span>
             {live && <span className="footnote-semibold text-down-text">Live</span>}
             {replay && <ReplayChip />}
+            {late && <ReplayChip label={late} />}
           </p>
         )}
       </div>

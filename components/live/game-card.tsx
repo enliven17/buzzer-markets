@@ -14,7 +14,7 @@ import { useFlash } from "@/hooks/use-flash";
 import { useMarketDetail } from "@/hooks/use-games";
 import { useLivePrice } from "@/hooks/use-live-price";
 import { chanceTicker, formatCents, formatUsdCompact } from "@/lib/format";
-import { type Game, isLive, isReplayMarket } from "@/lib/games";
+import { type Game, isLive, isReplayMarket, lateLabel } from "@/lib/games";
 import type { Market } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +29,7 @@ export function GameCard({ game, initialMarket }: { game: Game; initialMarket: M
   const href = `/market/${game.marketId}`;
   const question = market?.question ?? `${game.home.name} vs ${game.away.name}`;
   const replay = game.replay || (market ? isReplayMarket(market) : false);
+  const late = market ? lateLabel(market) : null;
 
   return (
     <article className="group relative rounded-24 bg-secondary-background-dark transition-[transform,box-shadow] duration-500 [transition-timing-function:cubic-bezier(.22,1,.36,1)] md:rounded-32 md:hover:-translate-y-4 md:hover:shadow-long">
@@ -39,6 +40,7 @@ export function GameCard({ game, initialMarket }: { game: Game; initialMarket: M
         {live && <LiveDot />}
         {live && !replay && <span className="sr-only">Live</span>}
         {replay && <ReplayChip />}
+        {late && <ReplayChip label={late} />}
         <span className="subhead-semibold tabular ml-auto whitespace-nowrap">
           {game.state === "pre" ? (
             <span className="text-secondary-label-aa">

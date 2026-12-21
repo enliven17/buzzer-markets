@@ -6,7 +6,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { useEspnSummary } from "@/hooks/use-espn-summary";
 import { useGame, useMarketDetail, usePulses } from "@/hooks/use-games";
 import { useLivePrice } from "@/hooks/use-live-price";
-import { type Game, isLive, isReplayMarket, type Pulse } from "@/lib/games";
+import { type Game, isLive, isReplayMarket, lateLabel, type Pulse } from "@/lib/games";
 import type { Market, Side } from "@/lib/types";
 
 import { ActivityFeed } from "./activity-feed";
@@ -78,7 +78,7 @@ export function MarketView({ routeId, market: seed, game: seedGame, pulses: seed
     <>
       <div className="grid gap-24 max-md:pb-[88px] md:grid-cols-[minmax(0,1fr)_380px] md:gap-32">
         <div className="flex min-w-0 flex-col gap-12 sm:gap-16">
-          <MarketStage game={game} gameId={gameId} question={market.question} price={price} delta={delta} replay={replay} />
+          <MarketStage game={game} gameId={gameId} question={market.question} price={price} delta={delta} replay={replay} late={lateLabel(market)} />
           <MarketStats market={market} live={live} />
           <section aria-labelledby="chart-title" className="flex flex-col gap-12 rounded-24 bg-secondary-background-dark p-16 sm:p-20">
             <div className="flex items-center justify-between gap-12">

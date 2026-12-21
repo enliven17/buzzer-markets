@@ -105,6 +105,9 @@ export function toGame(row: {
 /** Replay markets: tagged "replay" and asked as "Replay: ...". */
 export const isReplayMarket = (m: { tags?: string[]; question: string }) => Boolean(m.tags?.includes("replay")) || m.question.startsWith("Replay:");
 
+/** Plain-text label for the late-game markets that follow the main one. */
+export const lateLabel = (m: { tags?: string[] }) => (m.tags?.includes("added-time") ? "Added time" : m.tags?.includes("overtime") ? "Overtime" : null);
+
 export const REPLAY_NOTE = "A finished game playing back from the real play-by-play. Prices follow its live win probability.";
 
 export const isLive = (g: Pick<Game, "state">) => g.state === "in";
