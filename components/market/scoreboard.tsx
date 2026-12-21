@@ -1,10 +1,17 @@
+import { ViewTransition } from "react";
+
+import { Disc } from "@/components/ui/disc";
 import { LiveDot } from "@/components/ui/live-dot";
 import { type Game, isLive, type Team } from "@/lib/games";
 import { cn } from "@/lib/utils";
 
 function Crest({ team }: { team: Team }) {
   return (
-    <span aria-hidden className="relative flex h-44 w-44 shrink-0 items-center justify-center overflow-hidden rounded-full bg-shading" style={team.color ? { boxShadow: `inset 0 0 0 2px ${team.color}` } : undefined}>
+    <span
+      aria-hidden
+      className="relative flex h-44 w-44 shrink-0 items-center justify-center overflow-hidden rounded-12 bg-shading"
+      style={team.color ? { boxShadow: `inset 0 0 0 2px ${team.color}` } : undefined}
+    >
       {team.logo ? (
         // eslint-disable-next-line @next/next/no-img-element -- remote crest
         <img src={team.logo} alt="" className="h-28 w-28 object-contain" />
@@ -37,11 +44,22 @@ export function Scoreboard({ game }: { game: Game }) {
         <span className="footnote tabular text-secondary-label-aa">{game.clock}</span>
         {live && <LiveDot />}
         <span className="sr-only">{live ? "Live" : game.state === "post" ? "Final" : "Not started"}</span>
+        {/* Same name as the board card's record, so it morphs into this slot on navigation. */}
+        <ViewTransition name={`disc-${game.marketId}`} share="morph" default="none">
+          <Disc home={game.home} away={game.away} spinning={live} className="-my-8 ml-auto w-[56px]" />
+        </ViewTransition>
       </div>
       <div className="flex items-center gap-12">
         <Side team={game.away} align="left" />
         <p className="large-title tabular shrink-0 whitespace-nowrap" aria-label={`${game.away.name} ${game.away.score}, ${game.home.name} ${game.home.score}`}>
-          {game.state === "pre" ? <span className="text-secondary-label-aa">vs</span> : `${game.away.score} – ${game.home.score}`}
+          {game.state === "pre" ? (
+            <span className="text-secondary-label-aa">vs</span>
+          ) : (
+            <>
+              {game.away.score}
+              <span className="ml-16">{game.home.score}</span>
+            </>
+          )}
         </p>
         <Side team={game.home} align="right" />
       </div>

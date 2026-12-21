@@ -2,10 +2,9 @@
 
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { SetupTrading } from "@/components/onboarding/setup-trading";
-import { Button, buttonClass } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { SlideToConfirm } from "@/components/ui/slide-to-confirm";
 import { TxLink } from "@/components/ui/tx-link";
 import { useBuzzerAccount } from "@/hooks/use-buzzer-account";
@@ -20,6 +19,7 @@ import type { TxLink as TxLinkData } from "@/lib/trade";
 import { placeBet } from "@/lib/trade-lazy";
 import type { Market, Side } from "@/lib/types";
 
+import { BetSheet } from "./bet-sheet";
 import { type PlacedOrder, OrderSuccess } from "./order-success";
 
 /** Above this, the order is a slide-to-confirm instead of a tap. */
@@ -36,47 +36,31 @@ export interface OrderActionProps {
   closed: boolean;
 }
 
-/** The gate in order: wallet, membership, trading setup, then the buy button. */
+/** The buy button. Anything missing (wallet, pass, funds, setup) is handled in the bet sheet, then the order goes through. */
 export function OrderAction({ market, live, side, margin, leverage, quote, blocked, closed }: OrderActionProps) {
   const mounted = useMounted();
-  const { snap, wallet, ready, reload, connected, error: readError } = useBuzzerAccount();
+  const { snap, wallet, ready, reload, connected } = useBuzzerAccount();
   const { setVisible } = useWalletModal();
   const { success } = useFeedback();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; tx?: TxLinkData } | null>(null);
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const submitRef = useRef<() => Promise<void>>(async () => {});
+  // Connected after pressing Buy: carry on into the sheet without a second press.
+  const sheetOpen = sheet || (waiting && connected);
+  const closeSheet = useCallback(() => {
+    setSheet(false);
+    setWaiting(false);
+  }, []);
   const sideWord = side === "yes" ? "Yes" : "No";
   const onChain = /^\d+$/.test(market.id);
 
-  if (closed) return <Button size="large" className="w-full" disabled>Trading closed</Button>;
-  if (!mounted || !connected) {
-    return (
-      <Button size="large" className="w-full" onClick={() => setVisible(true)}>
-        Connect wallet
-      </Button>
-    );
-  }
-  if (!snap) {
-    return (
-      <Button size="large" variant="secondary" className="w-full" loading={!readError} loadingLabel="Reading your account" disabled>
-        {readError ?? "Reading your account"}
-      </Button>
-    );
-  }
-  if (!hasPass(snap)) {
-    return (
-      <div className="flex flex-col gap-8">
-        <Link href="/membership" className={buttonClass({ size: "large", className: "w-full" })}>
-          Get membership
-        </Link>
-        <p className="footnote text-center text-secondary-label-aa">A [membership] is required to open positions. Watching is free.</p>
-      </div>
-    );
-  }
-  if (!ready) return <SetupTrading key={snap.owner.toBase58()} snap={snap} wallet={wallet} onDone={() => void reload()} />;
+  const prepared = mounted && connected && Boolean(snap) && hasPass(snap) && ready;
 
   const submit = async () => {
-    if (blocked || busy || !wallet || !live) return;
+    if (blocked || busy || !wallet || !live || !snap) return;
     setBusy(true);
     setError(null);
     const r = await placeBet({ wallet, snap, live, side, margin, leverage });
@@ -91,15 +75,41 @@ export function OrderAction({ market, live, side, margin, leverage, quote, block
     setPlaced({ side, shares, avgPrice: shares > 0 ? (margin * leverage) / shares : quote.avgPrice, tx: r.tx });
   };
 
-  const label = !live ? (onChain ? "Loading pool" : "Demo market") : (blocked ?? `Buy ${sideWord} · ${formatUsd(margin).replace(".00", "")}`);
+  useEffect(() => {
+    submitRef.current = submit;
+  });
+  // Browsing is free: the pass, funds and setup are asked for only here, in the sheet, with the order kept.
+  const press = () => {
+    if (prepared) return void submit();
+    if (!connected) {
+      setWaiting(true);
+      return setVisible(true);
+    }
+    setSheet(true);
+  };
+  const onReady = useCallback(() => {
+    closeSheet();
+    void submitRef.current();
+  }, [closeSheet]);
+
+  if (closed)
+    return (
+      <Button size="large" className="w-full" disabled>
+        Trading closed
+      </Button>
+    );
+
+  const amount = formatUsd(margin).replace(".00", "");
+  const order = `Buy ${sideWord} ${amount}`;
+  const label = !live ? (onChain ? "Loading pool" : "Demo market") : (blocked ?? order);
   const disabled = Boolean(blocked) || !live;
 
   return (
     <div className="flex flex-col gap-8">
-      {margin >= SLIDE_FROM && !disabled && !busy ? (
-        <SlideToConfirm key={`${side}-${margin}`} label={`Slide to buy ${sideWord} · ${formatUsd(margin)}`} onConfirm={submit} />
+      {prepared && margin >= SLIDE_FROM && !disabled && !busy ? (
+        <SlideToConfirm key={`${side}-${margin}`} label={`Slide to buy ${sideWord} ${amount}`} onConfirm={submit} />
       ) : (
-        <Button size="large" className="w-full" onClick={submit} disabled={disabled} loading={busy} loadingLabel={snap.session ? "Placing" : "Approve in your wallet"}>
+        <Button size="large" className="w-full" onClick={press} disabled={disabled} loading={busy} loadingLabel={snap?.session ? "Placing" : "Approve in your wallet"}>
           {label}
         </Button>
       )}
@@ -113,16 +123,17 @@ export function OrderAction({ market, live, side, margin, leverage, quote, block
         {blocked === "Not enough balance" && (
           <p className="footnote text-down-text">
             Your trading balance is short.{" "}
-            <Link href="/portfolio" className="text-primary-label underline underline-offset-4">
+            <Link href="/portfolio" className="font-medium text-primary-label hover:opacity-70">
               Add funds
             </Link>
           </p>
         )}
         {!live && !onChain && <p className="footnote text-secondary-label-aa">Sample data. Trading opens once this market is on chain.</p>}
-        {live && !error && blocked !== "Not enough balance" && (
+        {live && prepared && snap && !error && blocked !== "Not enough balance" && (
           <p className="footnote text-secondary-label-aa">{snap.session ? "Signed by your session key. No wallet popup." : "Your session key expired, so your wallet signs this one."}</p>
         )}
       </div>
+      <BetSheet open={sheetOpen} onClose={closeSheet} order={order} question={market.question} onReady={onReady} />
       <OrderSuccess order={placed} question={market.question} onClose={() => setPlaced(null)} />
     </div>
   );

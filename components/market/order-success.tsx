@@ -16,7 +16,7 @@ export interface PlacedOrder {
 }
 
 /** DESIGN §5.8 confirmation: icon, super-title, one sentence, large Done, then the receipt. */
-export function OrderSuccess({ order, question, onClose}: { order: PlacedOrder | null; question: string; onClose: () => void }) {
+export function OrderSuccess({ order, question, onClose }: { order: PlacedOrder | null; question: string; onClose: () => void }) {
   return (
     <Dialog open={order !== null} onClose={onClose} labelledBy="order-success-title">
       {order && (
@@ -33,7 +33,12 @@ export function OrderSuccess({ order, question, onClose}: { order: PlacedOrder |
             <Button size="large" className="w-full" onClick={onClose} autoFocus>
               Done
             </Button>
-            <a href={order.tx.explorer} target="_blank" rel="noopener noreferrer" className="subhead-semibold inline-flex h-54 items-center justify-center rounded-full bg-shading transition-opacity hover:opacity-80">
+            <a
+              href={order.tx.explorer}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="subhead-semibold inline-flex h-54 items-center justify-center rounded-12 bg-shading transition-opacity hover:opacity-80"
+            >
               View receipt
             </a>
           </div>
