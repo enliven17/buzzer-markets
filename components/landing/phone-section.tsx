@@ -72,7 +72,7 @@ export function PhoneSection() {
   const step = STEPS[screen];
 
   return (
-    <section aria-labelledby="android-title" className="relative">
+    <section aria-labelledby="android-title" className="relative overflow-x-clip">
       <div ref={stage} className="relative md:h-[300vh]">
         <div className="flex flex-col items-center gap-32 px-16 py-64 xs:px-24 md:sticky md:top-0 md:h-[100svh] md:flex-row md:justify-center md:gap-96 md:overflow-hidden md:py-0">
           <div className="flex w-full max-w-[420px] flex-col gap-24 max-md:items-center max-md:text-center">
