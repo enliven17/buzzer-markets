@@ -98,6 +98,8 @@ class MarketViewModel(private val app: AppContainer, private val id: String, sid
     }
 
     init {
+        // The Profile default, unless the user already typed an amount.
+        viewModelScope.launch { val d = app.prefs.current().defaultBet; _order.update { if (it.amount == OrderUi().amount) it.copy(amount = "$d") else it } }
         // Quotes are rate limited server side, so only ask once the inputs settle.
         _order.map { Triple(it.side, it.margin, it.leverage) }
             .distinctUntilChanged()

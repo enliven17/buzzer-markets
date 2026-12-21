@@ -36,6 +36,12 @@ class SolanaRpc(private val http: OkHttpClient) {
         }
     }
 
+    /** Native balance in SOL. */
+    suspend fun balance(rpc: String, address: String): Double {
+        val params = buildJsonArray { add(address); addJsonObject { put("commitment", "confirmed") } }
+        return (call(rpc, "getBalance", params).jsonObject["value"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L) / 1e9
+    }
+
     suspend fun send(rpc: String, signedTx: ByteArray): String {
         val params = buildJsonArray {
             add(Base64.getEncoder().encodeToString(signedTx))

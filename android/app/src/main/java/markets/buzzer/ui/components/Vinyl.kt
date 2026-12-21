@@ -77,10 +77,10 @@ private val Silver = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturati
  * A compact disc from the photoreal textures. The whole disc turns as one layer around its own centre, also when a
  * parent crops it: surface, printed hub ring and crests. Only the specular light on top stays still. The cast follows
  * the home team (else the away team); a disc without teams is plain silver. Rotation lives in graphicsLayer, so spinning
- * never recomposes. [turn] adds an external angle, such as the pull-to-refresh drag.
+ * never recomposes. [turn] adds an external angle, such as the pull-to-refresh drag. [print] replaces the ring text.
  */
 @Composable
-fun VinylDisc(away: Team?, home: Team?, size: Dp, modifier: Modifier = Modifier, momentum: Double = 0.0, spin: Boolean = true, league: String? = null, turn: () -> Float = { 0f }) {
+fun VinylDisc(away: Team?, home: Team?, size: Dp, modifier: Modifier = Modifier, momentum: Double = 0.0, spin: Boolean = true, league: String? = null, turn: () -> Float = { 0f }, seed: String? = null, print: String? = null) {
     val reduced = LocalMotion.current.reduced
     val angle = remember { mutableFloatStateOf(0f) }
     val speed by rememberUpdatedState(spinSpeed(momentum))
@@ -93,14 +93,15 @@ fun VinylDisc(away: Team?, home: Team?, size: Dp, modifier: Modifier = Modifier,
             }
         }
     }
-    val cast = castFor(home) ?: castFor(away)
+    // [seed] (a wallet address) picks a stable texture for discs without teams.
+    val cast = seed?.let { Cast.entries[Math.floorMod(it.hashCode(), Cast.entries.size)] } ?: castFor(home) ?: castFor(away)
     val texture = (cast ?: Cast.GSW).let { if (size >= 120.dp) it.large else it.small }
     // requiredSize: a parent smaller than the disc (the pass card) must crop it, never squash it off centre.
     Box(modifier.requiredSize(size).shadow(size * 0.06f, CircleShape, ambientColor = Color(0x40000000), spotColor = Color(0x40000000))) {
         Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = angle.floatValue + turn() }, contentAlignment = Alignment.Center) {
             Image(painterResource(texture), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, colorFilter = if (cast == null) Silver else null)
             // Small discs carry the logos only; the ring print would be illegible.
-            if (size > 56.dp) HubRing(hubPrint(away, home, league))
+            if (size > 56.dp) HubRing(print ?: hubPrint(away, home, league))
             // Printed straight on the data surface, no backing shape, as on the web disc: home at 9, away at 3 o'clock,
             // midway between the hub ring (0.48 R) and the rim, 24/200 of the diameter.
             val crest = size * 0.12f

@@ -11,6 +11,8 @@ data class ChainState(
     val passPrice: Double? = null,
     val passSecs: Long? = null,
     val walletUsd: Double = 0.0,
+    /** Wallet SOL for fees; null when the read failed. */
+    val walletSol: Double? = null,
 ) {
     fun hasPass(nowSec: Long = System.currentTimeMillis() / 1000) = (passExpires ?: 0) > nowSec
 }
@@ -30,6 +32,7 @@ class ChainReader(private val rpc: SolanaRpc) {
             passPrice = config?.takeIf { it.size >= PASS_AT + 16 }?.let { le(it).getLong(PASS_AT) / 1e6 },
             passSecs = config?.takeIf { it.size >= PASS_AT + 16 }?.let { le(it).getLong(PASS_AT + 8) },
             walletUsd = ata?.takeIf { it.size >= 72 }?.let { le(it).getLong(64) / 1e6 } ?: 0.0,
+            walletSol = runCatching { rpc.balance(BuildConfig.BASE_RPC, owner) }.getOrNull(),
         )
     }
 
