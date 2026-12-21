@@ -31,7 +31,8 @@ import markets.buzzer.LocalSender
 import markets.buzzer.ui.components.ErrorLine
 import markets.buzzer.ui.components.Header
 import markets.buzzer.ui.components.PageCount
-import markets.buzzer.ui.components.PlainDisc
+import markets.buzzer.feature.intro.rememberHeroTeams
+import markets.buzzer.ui.components.VinylDisc
 import markets.buzzer.ui.components.PrimaryButton
 import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.theme.Buzzer
@@ -88,7 +89,7 @@ fun OnboardingScreen(resume: Boolean) {
                         Box(visual) { SportPicker(state.sports, vm::toggle) }
                     }
                     else -> {
-                        Box(visual) { PlainDisc(150.dp, hero) }
+                        Box(visual) { rememberHeroTeams().let { (away, home) -> VinylDisc(away, home, 150.dp, hero) } }
                         Box(copy) { PageText("Connect your wallet", "Devnet only. Your keys stay in your wallet.") }
                     }
                 }

@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,25 +38,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import markets.buzzer.ui.components.CheckBadge
 import markets.buzzer.ui.components.RollingText
 import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.components.VinylDisc
-import markets.buzzer.ui.components.dateText
 import markets.buzzer.ui.components.shortAddress
 import markets.buzzer.ui.theme.Buzzer
 import markets.buzzer.ui.theme.LocalMotion
 
-private val CardShape = RoundedCornerShape(24.dp)
-private val Ink = Color(0xFFF4F4F4)
-private val InkSoft = Color(0x99F4F4F4)
+internal val CardShape = RoundedCornerShape(24.dp)
+internal val Ink = Color(0xFFF4F4F4)
+internal val InkSoft = Color(0x99F4F4F4)
 
 /**
  * The pass: tilts with the phone (or a drag), carries a silver sweep, an embossed wordmark and a spinning record.
  * [active] flips it to the back with the expiry; [pending] runs a shimmer while the purchase confirms.
  */
 @Composable
-fun PassCard(owner: String, price: Double?, period: String, active: Boolean, expires: Long?, pending: Boolean, modifier: Modifier = Modifier) {
+fun PassCard(owner: String, price: Double?, period: String, active: Boolean, expires: Long?, passSecs: Long?, pending: Boolean, modifier: Modifier = Modifier) {
     val reduced = LocalMotion.current.reduced
     val tilt = rememberTilt(enabled = !reduced)
     val flip = remember { Animatable(if (active) 1f else 0f) }
@@ -75,8 +75,10 @@ fun PassCard(owner: String, price: Double?, period: String, active: Boolean, exp
             }
             .shadow(18.dp, CardShape, ambientColor = Color(0x55000000), spotColor = Color(0x55000000)),
     ) {
-        Face(front = true, flip, Modifier.holo(tilt, sweep, reduced)) { Front(owner, price, period) }
-        Face(front = false, flip, Modifier.holo(tilt, sweep, reduced)) { Back(expires) }
+        // Compose only the visible side, so nothing from the front can bleed through mid-flip.
+        val showFront by remember { derivedStateOf { flip.value < 0.5f } }
+        if (showFront) Face(front = true, Modifier.holo(tilt, sweep, reduced)) { Front(owner, price, period) }
+        else Face(front = false, Modifier.holo(tilt, sweep, reduced)) { PassBack(owner, expires, passSecs, tilt) }
         if (pending && !reduced) {
             Box(Modifier.fillMaxSize().clip(CardShape).drawWithContent {
                 val x = shimmer.value * size.width
@@ -88,14 +90,10 @@ fun PassCard(owner: String, price: Double?, period: String, active: Boolean, exp
 
 /** One side of the card; the back is pre-rotated so it reads correctly after the flip. */
 @Composable
-private fun Face(front: Boolean, flip: Animatable<Float, *>, modifier: Modifier, content: @Composable () -> Unit) {
+private fun Face(front: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
     Box(
         Modifier.fillMaxSize()
-            .graphicsLayer {
-                val showFront = flip.value < 0.5f
-                alpha = if (showFront == front) 1f else 0f
-                if (!front) rotationY = 180f
-            }
+            .graphicsLayer { if (!front) rotationY = 180f }
             .clip(CardShape)
             .background(Brush.linearGradient(listOf(Color(0xFF3A3A3A), Color(0xFF161616), Color(0xFF0B0B0B)), Offset.Zero, Offset(900f, 700f)))
             .then(modifier)
@@ -128,7 +126,7 @@ private fun Modifier.holo(tilt: Tilt, sweep: State<Float>, reduced: Boolean) = d
 }
 
 // shortcut: the debug preview passes the all-ones system address, which no wallet can own; real sessions always carry a wallet.
-private fun connected(owner: String) = owner.isNotBlank() && owner.any { it != '1' }
+internal fun connected(owner: String) = owner.isNotBlank() && owner.any { it != '1' }
 
 @Composable
 private fun Front(owner: String, price: Double?, period: String) {
@@ -146,20 +144,6 @@ private fun Front(owner: String, price: Double?, period: String) {
     }
 }
 
-@Composable
-private fun Back(expires: Long?) {
-    Box(Modifier.fillMaxSize()) {
-        Record(0.12)
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            CheckBadge(fill = Buzzer.colors.up, mark = Color.White)
-            Column {
-                Txt("Until", Buzzer.type.footnote, color = InkSoft)
-                Txt(expires?.let(::dateText) ?: "-", Buzzer.type.superTitle, color = Ink)
-            }
-        }
-    }
-}
-
 /** Wordmark pressed into the card: a light edge above, a dark edge below. */
 @Composable
 private fun Embossed(text: String, style: TextStyle) {
@@ -172,5 +156,5 @@ private fun Embossed(text: String, style: TextStyle) {
 
 /** A large spinning record set into the card and bleeding off its top-right corner; the card clip crops it. */
 @Composable
-private fun BoxScope.Record(momentum: Double) =
+internal fun BoxScope.Record(momentum: Double) =
     VinylDisc(null, null, 190.dp, Modifier.align(Alignment.TopEnd).offset(x = 47.dp, y = (-57).dp), momentum = momentum)

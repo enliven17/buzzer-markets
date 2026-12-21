@@ -39,12 +39,15 @@ private val WORDMARK_HEIGHT = 48.dp
 
 /**
  * About two seconds, picking up where the system splash stops: the [b] mark sits exactly where the splash drew it,
- * its record label spins, then it opens into [buzzer] while a bare disc drops in above. Tap to skip. [ready] holds the end until the next screen is known.
+ * its record label spins, then it opens into [buzzer] while an NBA disc drops in above, with no names or captions. Tap to skip. [ready] holds the end until the next screen is known.
  */
 @Composable
 fun IntroScreen(ready: Boolean, onDone: () -> Unit) {
     val done by rememberUpdatedState(onDone)
     val isReady by rememberUpdatedState(ready)
+    // Captured once: a live NBA game arriving mid-intro must not swap the disc under the animation.
+    val live = rememberHeroTeams()
+    val teams = remember { live }
     val drop = remember { Animatable(0f) }
     // One frame-driven timeline in ms. Delay-based sequencing can starve behind continuous frames on slow devices.
     val time = remember { Animatable(0f) }
@@ -65,7 +68,7 @@ fun IntroScreen(ready: Boolean, onDone: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         VinylDisc(
-            null, null, 168.dp,
+            teams.first, teams.second, 168.dp,
             Modifier.offset(y = (-190).dp).shared("hero-disc", root = true).graphicsLayer {
                 translationY = (1 - drop.value) * -420.dp.toPx()
                 alpha = drop.value.coerceIn(0f, 1f)

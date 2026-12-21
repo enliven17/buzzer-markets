@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import markets.buzzer.LocalApp
+import markets.buzzer.LocalPreview
 import markets.buzzer.LocalSender
 import markets.buzzer.ui.components.ErrorLine
 import markets.buzzer.ui.components.GhostButton
@@ -57,6 +58,7 @@ import markets.buzzer.ui.theme.Buzzer
 
 private val FEATURES = listOf(Illo.Live to "Live games", Illo.Fast to "Instant fills", Illo.Leverage to "3x leverage")
 private val PLANS = listOf(1, 3, 6)
+private const val PREVIEW_WALLET = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"
 private val Squircle = RoundedCornerShape(24.dp)
 private fun <T> bouncy() = spring<T>(dampingRatio = 0.8f, stiffness = 380f)
 
@@ -69,7 +71,9 @@ fun PaywallScreen(owner: String) {
     val haptics = LocalHapticFeedback.current
     val t = Buzzer.type
     val r = ui.readiness
-    val active = r?.hasPass == true
+    // Debug-only `--es preview pass`: shows the active back with a sample address and 19 days left.
+    val previewPass = LocalPreview.current == "pass"
+    val active = r?.hasPass == true || previewPass
     val price = r?.chain?.passPrice
     val seen = remember { mutableSetOf<Any>() }
 
@@ -89,11 +93,12 @@ fun PaywallScreen(owner: String) {
             Header("[buzzer]")
             Box(Modifier.fillMaxWidth().backdrop().padding(horizontal = 20.dp, vertical = 18.dp)) {
                 PassCard(
-                    owner = owner,
+                    owner = if (previewPass) PREVIEW_WALLET else owner,
                     price = price?.times(ui.periods),
                     period = periodLabel(ui.periods, r?.chain?.passSecs),
                     active = active,
-                    expires = r?.chain?.passExpires,
+                    expires = if (previewPass) System.currentTimeMillis() / 1000 + 19 * 86_400 else r?.chain?.passExpires,
+                    passSecs = r?.chain?.passSecs,
                     pending = ui.busy == Busy.Setup && !active,
                 )
                 ParticleBurst(trigger = celebrate, modifier = Modifier.matchParentSize())

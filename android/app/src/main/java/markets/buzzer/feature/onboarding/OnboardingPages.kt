@@ -30,7 +30,9 @@ import markets.buzzer.ui.components.AreaChart
 import markets.buzzer.ui.components.CheckBadge
 import markets.buzzer.ui.components.DeltaChip
 import markets.buzzer.ui.components.LiveTag
+import markets.buzzer.feature.intro.rememberHeroTeams
 import markets.buzzer.ui.components.PlainDisc
+import markets.buzzer.ui.components.VinylDisc
 import markets.buzzer.ui.components.RollingText
 import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.components.pct
@@ -54,11 +56,12 @@ fun PageText(title: String, body: String? = null) {
 /** 220dp app tile with a disc inside, as on the welcome page. */
 @Composable
 fun HeroTile(discModifier: Modifier = Modifier) {
+    val (away, home) = rememberHeroTeams()
     val c = Buzzer.colors
     Box(
         Modifier.size(220.dp).clip(RoundedCornerShape(50.dp)).background(Brush.verticalGradient(listOf(c.amuletTop, c.amuletBottom))),
         contentAlignment = Alignment.Center,
-    ) { PlainDisc(150.dp, discModifier) }
+    ) { VinylDisc(away, home, 150.dp, discModifier) }
 }
 
 /** A demo market that drifts like a live game. */

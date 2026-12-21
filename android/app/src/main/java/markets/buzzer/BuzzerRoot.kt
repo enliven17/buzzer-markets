@@ -92,7 +92,7 @@ fun BuzzerRoot() {
     val preview = LocalPreview.current
     val screen = when {
         intro -> Gate.Intro
-        preview == "paywall" -> Gate.Paywall(PREVIEW_OWNER)
+        preview == "paywall" || preview == "pass" -> Gate.Paywall(PREVIEW_OWNER)
         preview != null -> Gate.Main(PREVIEW_OWNER)
         else -> gate
     }
