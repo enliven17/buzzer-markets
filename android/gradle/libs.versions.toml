@@ -12,6 +12,7 @@ coil = "3.3.0"
 mwa = "2.1.1"
 junit = "4.13.2"
 splashscreen = "1.0.1"
+work = "2.12.0"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -31,6 +32,7 @@ coil-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "
 mwa-ktx = { module = "com.solanamobile:mobile-wallet-adapter-clientlib-ktx", version.ref = "mwa" }
 junit = { module = "junit:junit", version.ref = "junit" }
 splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
+work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

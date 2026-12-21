@@ -78,6 +78,7 @@ class OnboardingViewModel(private val app: AppContainer, notifyAvailable: Boolea
         viewModelScope.launch {
             app.prefs.setPicks(sportsOf(s.leagues), s.leagues, s.teams)
             app.prefs.setOnboarded()
+            if (app.prefs.current().kickoffAlerts) app.kickoffs.start()
             // This ViewModel lives as long as the activity, so "Replay intro" in Profile must find it back at the start.
             // Wait out the fade to Live first, so the leaving screen never flashes the hook.
             delay(1_000)

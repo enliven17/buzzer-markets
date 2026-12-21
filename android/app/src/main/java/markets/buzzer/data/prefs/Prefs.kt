@@ -3,6 +3,7 @@ package markets.buzzer.data.prefs
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -25,7 +26,15 @@ data class Session(
     /** The Live checklist card: on after the onboarding finishes, off once dismissed. Never on for users onboarded before it. */
     val checklist: Boolean = false,
     val firstBet: Boolean = false,
+    /** Profile's "Kickoff alerts"; posting also needs the notification permission. */
+    val kickoffAlerts: Boolean = true,
+    /** Order sheet starting amount in dollars, one of [BET_AMOUNTS]. */
+    val defaultBet: Int = 20,
+    /** "system", "light" or "dark". */
+    val theme: String = "system",
 )
+
+val BET_AMOUNTS = listOf(5, 10, 20, 50)
 
 class Prefs(private val context: Context) {
     private val onboardedKey = booleanPreferencesKey("onboarded")
@@ -37,11 +46,16 @@ class Prefs(private val context: Context) {
     private val replayKey = booleanPreferencesKey("replay_intro")
     private val checklistKey = booleanPreferencesKey("checklist")
     private val firstBetKey = booleanPreferencesKey("first_bet")
+    private val kickoffKey = booleanPreferencesKey("kickoff_alerts")
+    private val betKey = intPreferencesKey("default_bet")
+    private val themeKey = stringPreferencesKey("theme")
+    private val notifiedKey = stringSetPreferencesKey("kickoff_notified")
 
     val session: Flow<Session> = context.store.data.map {
         Session(
             it[onboardedKey] ?: false, it[sportsKey] ?: emptySet(), it[ownerKey], it[tokenKey],
             it[leaguesKey] ?: emptySet(), it[teamsKey] ?: emptySet(), it[replayKey] ?: false, it[checklistKey] ?: false, it[firstBetKey] ?: false,
+            it[kickoffKey] ?: true, it[betKey] ?: 20, it[themeKey] ?: "system",
         )
     }
 
@@ -71,6 +85,18 @@ class Prefs(private val context: Context) {
     suspend fun dismissChecklist() = context.store.edit { it[checklistKey] = false }
 
     suspend fun setFirstBet() = context.store.edit { it[firstBetKey] = true }
+
+    suspend fun setDefaultBet(dollars: Int) = context.store.edit { it[betKey] = dollars }
+
+    suspend fun setTheme(theme: String) = context.store.edit { it[themeKey] = theme }
+
+    suspend fun setKickoffAlerts(on: Boolean) = context.store.edit { it[kickoffKey] = on }
+
+    /** Markets whose kickoff was already posted. */
+    suspend fun notified(): Set<String> = context.store.data.first()[notifiedKey] ?: emptySet()
+
+    // shortcut: grows by one id per alert and never prunes; trim to recent ids if it ever matters.
+    suspend fun markNotified(marketId: String) = context.store.edit { it[notifiedKey] = (it[notifiedKey] ?: emptySet()) + marketId }
 
     suspend fun disconnect() = context.store.edit {
         it.remove(ownerKey)

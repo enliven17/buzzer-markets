@@ -59,5 +59,6 @@ dependencies {
     implementation(libs.coil.okhttp)
     implementation(libs.mwa.ktx)
     implementation(libs.splashscreen)
+    implementation(libs.work.runtime)
     testImplementation(libs.junit)
 }

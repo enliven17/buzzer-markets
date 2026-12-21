@@ -40,6 +40,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.filterNotNull
+import markets.buzzer.LocalApp
 import markets.buzzer.feature.live.LiveScreen
 import markets.buzzer.feature.market.MarketScreen
 import markets.buzzer.feature.portfolio.PortfolioScreen
@@ -63,6 +66,9 @@ fun MainScreen(owner: String?) {
     val entry by nav.currentBackStackEntryAsState()
     val dest = entry?.destination
     val openMarket = { id: String, side: String? -> nav.navigate(MarketRoute(id, side)) }
+    val app = LocalApp.current
+    // A kickoff notification tap: wait for the graph, then open its market.
+    LaunchedEffect(nav) { app.openMarket.filterNotNull().collect { openMarket(it, null); app.openMarket.value = null } }
     Column(Modifier.fillMaxSize()) {
         val reduced = LocalMotion.current.reduced
         val ease = spring<IntOffset>(dampingRatio = 1f, stiffness = 420f)

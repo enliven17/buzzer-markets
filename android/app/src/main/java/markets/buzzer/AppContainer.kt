@@ -16,6 +16,8 @@ import markets.buzzer.data.wallet.Trader
 import markets.buzzer.data.wallet.Wallet
 import markets.buzzer.data.api.AppJson
 import markets.buzzer.feature.onboarding.PracticeReplay
+import markets.buzzer.notify.Kickoffs
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -35,6 +37,10 @@ class AppContainer(context: Context) {
     val accounts = AccountRepo(api, ChainReader(rpc), trader, wallet)
     val activity = ActivityReader(rpc)
     val markets = MarketsRepo(api, scope)
+    val kickoffs = Kickoffs(context.applicationContext, api, prefs)
+
+    /** A market to open from a notification tap; Main consumes it. */
+    val openMarket = MutableStateFlow<String?>(null)
 
     /** Bundled replay for the practice trade: Pistons at Celtics, Dec 20 2026, ESPN event 401910156 (res/raw). */
     val practiceReplay: PracticeReplay by lazy {
