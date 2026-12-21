@@ -32,21 +32,49 @@ export function MarketStage({ game, gameId, question, price, delta, replay, late
             <span className="footnote ml-4 text-secondary-label-aa">pts</span>
           </span>
         </div>
-        {game && (
-          <p className="flex flex-wrap items-baseline gap-x-16 gap-y-4" aria-label={`${game.away.name} ${game.away.score}, ${game.home.name} ${game.home.score}, ${game.clock}`}>
-            <span className="font-mono text-[clamp(24px,3.2vw,36px)] leading-none tracking-[-0.04em]">
-              <span className="footnote mr-6 font-sans text-secondary-label-aa">{game.away.abbr}</span>
-              <NumberTicker value={game.away.score} />
-              <span className="footnote ml-16 mr-6 font-sans text-secondary-label-aa">{game.home.abbr}</span>
-              <NumberTicker value={game.home.score} />
-            </span>
-            <span className="note-mono text-secondary-label-aa">{game.state === "pre" ? "Not started" : game.clock}</span>
-            {live && <span className="footnote-semibold text-down-text">Live</span>}
-            {replay && <ReplayChip />}
-            {late && <ReplayChip label={late} />}
-          </p>
-        )}
       </div>
+      {game && <ScoreRow game={game} live={live} replay={replay} late={late} />}
     </section>
+  );
+}
+
+function TeamSide({ team, align }: { team: Game["home"]; align: "start" | "end" }) {
+  return (
+    <div className={cn("flex min-w-0 items-center gap-12", align === "end" && "flex-row-reverse text-right")}>
+      {team.logo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- remote ESPN crest, images are unoptimized
+        <img src={team.logo} alt="" width={40} height={40} className="h-32 w-32 shrink-0 object-contain sm:h-40 sm:w-40" />
+      ) : null}
+      <div className="min-w-0">
+        <p className="body-semibold">{team.abbr}</p>
+        <p className="footnote hidden truncate text-secondary-label-aa sm:block">{team.name}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Away left, home right; the score and clock sit in the middle. */
+function ScoreRow({ game, live, replay, late }: { game: Game; live: boolean; replay: boolean; late?: string | null }) {
+  return (
+    <div
+      className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-12 rounded-20 bg-shading px-16 py-16 sm:px-20"
+      aria-label={`${game.away.name} ${game.away.score}, ${game.home.name} ${game.home.score}, ${game.state === "pre" ? "not started" : game.clock}`}
+    >
+      <TeamSide team={game.away} align="start" />
+      <div className="flex flex-col items-center gap-4">
+        <span className="flex items-baseline gap-12 text-[clamp(28px,4vw,40px)] font-medium leading-none tracking-[-0.04em] tabular-nums">
+          <NumberTicker value={game.away.score} />
+          <span className="text-tertiary-label">:</span>
+          <NumberTicker value={game.home.score} />
+        </span>
+        <span className="footnote-semibold tabular flex items-center gap-6 whitespace-nowrap">
+          {live && <span className="text-down-text">Live</span>}
+          <span className="text-secondary-label-aa">{game.state === "pre" ? "Not started" : game.state === "post" ? "Final" : game.clock}</span>
+          {replay && <ReplayChip />}
+          {late && <ReplayChip label={late} />}
+        </span>
+      </div>
+      <TeamSide team={game.home} align="end" />
+    </div>
   );
 }
