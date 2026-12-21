@@ -1,0 +1,19 @@
+{
+  "name": "buzzer-program-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "cargo test --lib --manifest-path programs/buzzer/Cargo.toml && tsx tests/flow.test.ts",
+    "bridge": "cargo +stable-x86_64-pc-windows-msvc build --release --manifest-path tests/svm-bridge/Cargo.toml",
+    "build": "cargo build-sbf --manifest-path programs/buzzer/Cargo.toml --sbf-out-dir target/deploy",
+    "idl": "ANCHOR_IDL_BUILD_RESOLUTION=TRUE ANCHOR_IDL_BUILD_SKIP_LINT=TRUE ANCHOR_IDL_BUILD_PROGRAM_PATH=$PWD/programs/buzzer cargo test --manifest-path programs/buzzer/Cargo.toml --features idl-build --lib __anchor_private_print_idl -- --show-output --quiet > target/idl-raw.txt && node scripts/idl.mjs target/idl-raw.txt ../lib/buzzer/idl.json"
+  },
+  "devDependencies": {
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
+    "@types/node": "^26.6.6",
+    "buffer": "^6.0.3",
+    "litesvm": "^0.8.0",
+    "tsx": "^4.23.15"
+  }
+}

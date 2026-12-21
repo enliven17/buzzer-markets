@@ -1,0 +1,27 @@
+[package]
+name = "buzzer"
+version = "0.1.0"
+description = "Buzzer: leveraged AI-run prediction markets"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "buzzer"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+custom-heap = []
+custom-panic = []
+anchor-debug = []
+
+[dependencies]
+anchor-lang = { version = "=1.0.2" }
+anchor-spl = { version = "=1.0.2" }
+ephemeral-rollups-sdk = { version = "0.16.2", features = ["anchor"] }
+session-keys = { version = "=3.1.1", features = ["no-entrypoint"] }
+libm = "0.2"
