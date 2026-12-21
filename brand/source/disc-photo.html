@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- Bakes logo/disc-photo.webp, the photographed disc of the [b]: logo/src/cd-silver.png cropped to the bowl, with the
+     clear hub lifted, a dark outer rim, one fixed specular streak and the spindle hole cut. render.mjs reads window.result. -->
+<html><body><canvas id="c" width="1024" height="1024"></canvas><script>
+window.result = new Promise((done) => {
+  const img = new Image()
+  img.onload = () => {
+    const S = 1024, R = S / 2, c = document.getElementById('c'), x = c.getContext('2d')
+    // find the disc in the photo: first bright pixel in from each edge along the centre lines
+    const o = new OffscreenCanvas(img.width, img.height), ox = o.getContext('2d')
+    ox.drawImage(img, 0, 0)
+    const px = ox.getImageData(0, 0, img.width, img.height).data, lum = (i, j) => { const k = (j * img.width + i) * 4; return px[k] + px[k + 1] + px[k + 2] }
+    const W = img.width, H = img.height, mx = W >> 1, my = H >> 1, T = 120
+    let l = 0, r = W - 1, t = 0, b = H - 1
+    while (lum(l, my) < T) l++; while (lum(r, my) < T) r--; while (lum(mx, t) < T) t++; while (lum(mx, b) < T) b--
+    const cx = (l + r) / 2, cy = (t + b) / 2, rs = ((r - l) + (b - t)) / 4 - 2
+    const ring = (rad, w, style) => { x.beginPath(); x.arc(R, R, rad, 0, Math.PI * 2); x.lineWidth = w; x.strokeStyle = style; x.stroke() }
+    x.save(); x.beginPath(); x.arc(R, R, R, 0, Math.PI * 2); x.clip()
+    x.filter = 'saturate(.85) contrast(1.08) brightness(.97)'
+    x.drawImage(img, cx - rs, cy - rs, 2 * rs, 2 * rs, 0, 0, S, S)
+    x.filter = 'none'
+    // fixed specular streak, two opposite soft wedges, plus a broad top-left lift
+    x.save(); x.beginPath(); x.arc(R, R, R, 0, Math.PI * 2); x.arc(R, R, R * .34, 0, Math.PI * 2, true); x.clip() // keep the streak off the hub
+    x.globalCompositeOperation = 'soft-light'
+    const g = x.createConicGradient((-78 * Math.PI) / 180, R, R)
+    for (const [s, a] of [[0, 0], [.03, .7], [.07, 0], [.5, 0], [.53, .45], [.57, 0], [1, 0]]) g.addColorStop(s, `rgba(255,255,255,${a})`)
+    x.fillStyle = g; x.fillRect(0, 0, S, S)
+    x.globalCompositeOperation = 'source-over'
+    const sp = x.createConicGradient((-74 * Math.PI) / 180, R, R)
+    for (const [s, a] of [[0, 0], [.014, .34], [.03, 0], [1, 0]]) sp.addColorStop(s, `rgba(255,255,255,${a})`)
+    x.fillStyle = sp; x.fillRect(0, 0, S, S); x.restore()
+    // depth: the surface falls off toward the rim
+    const v = x.createRadialGradient(R, R, R * .7, R, R, R)
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.22)')
+    x.fillStyle = v; x.fillRect(0, 0, S, S)
+    // clear polycarbonate hub: a bright outer lip, a shaded step and a cool lift inside
+    const hub = x.createRadialGradient(R, R, R * .15, R, R, R * .325)
+    hub.addColorStop(0, 'rgba(255,255,255,.10)'); hub.addColorStop(.85, 'rgba(255,255,255,.02)'); hub.addColorStop(1, 'rgba(0,0,0,.18)')
+    x.fillStyle = hub; x.beginPath(); x.arc(R, R, R * .325, 0, Math.PI * 2); x.fill()
+    ring(R * .326, 2, 'rgba(255,255,255,.55)'); ring(R * .334, 2, 'rgba(0,0,0,.28)'); ring(R * .232, 1.5, 'rgba(255,255,255,.25)')
+    // dark outer rim with an inner catch light
+    ring(R - 4.5, 9, '#111'); ring(R - 9.5, 1.2, 'rgba(255,255,255,.35)')
+    // spindle hole
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.beginPath(); x.arc(R, R, R * .152, 0, Math.PI * 2); x.fill()
+    x.globalCompositeOperation = 'source-over'; ring(R * .152 + 3, 6, 'rgba(0,0,0,.35)'); ring(R * .152 + 6.5, 1.2, 'rgba(255,255,255,.4)')
+    x.restore()
+    done({ webp: c.toDataURL('image/webp', .92), png: c.toDataURL('image/png'), found: [cx, cy, rs] })
+  }
+  img.src = '../logo/src/cd-silver.png'
+})
+</script></body></html>

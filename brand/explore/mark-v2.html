@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Mark v2 check sheet: the photo [b] and the flat vector at 1024, 180, 48 and 16. Captured to explore/mark-v2.png by render.mjs. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../source/base.css"><style>
+  body { width: 2560px; height: 1440px; position: relative; overflow: hidden; padding: 72px 80px; }
+  .top { display: flex; justify-content: space-between; font: 400 18px Plex, monospace; color: #8e8e8e; }
+  .wrap { display: grid; grid-template-columns: 1024px 1fr; gap: 64px; margin-top: 48px; height: 1180px; }
+  .big { display: grid; place-items: center; }
+  .rows { display: grid; grid-template-rows: 1.9fr 1fr 1fr; gap: 20px; }
+  .row { display: grid; grid-template-columns: 120px repeat(4, 1fr); gap: 20px; }
+  .k { font: 400 16px Plex, monospace; color: #8e8e8e; align-self: center; }
+  .cell { position: relative; border-radius: 32px; corner-shape: superellipse(1.5); display: grid; place-items: center; background: hsla(0, 0%, 100%, .05); }
+  .cell.light { background: #fff; }
+  .cell span { position: absolute; left: 20px; bottom: 14px; font: 400 13px Plex, monospace; color: #8e8e8e; }
+  .px { image-rendering: pixelated; }
+  img { display: block; }
+</style></head><body class="canvas grain">
+<div class="top"><span>[b] v2</span><span>1024 / 180 / 48 / 16</span></div>
+<div class="wrap">
+  <div class="big"><img src="../logo/app-icon.svg" width="1024" height="1024" style="filter:drop-shadow(0 40px 60px #0008)"></div>
+  <div class="rows">
+    <div class="row"><span class="k">180</span>
+      <div class="cell"><img src="../logo/app-icon.svg" width="180"><span>app icon</span></div>
+      <div class="cell"><img src="../logo/mark-photo.svg" height="180"><span>photo</span></div>
+      <div class="cell light"><img src="../logo/mark-photo-ink.svg" height="180"><span>photo, light</span></div>
+      <div class="cell light"><img src="../logo/mark-color.svg" height="180"><span>vector</span></div>
+    </div>
+    <div class="row"><span class="k">48</span>
+      <div class="cell"><img src="../logo/app-icon.svg" width="48"><span>app icon</span></div>
+      <div class="cell"><img src="../logo/favicon.svg" width="48"><span>favicon</span></div>
+      <div class="cell"><img src="../logo/mark-night.svg" height="48"><span>vector, night</span></div>
+      <div class="cell light"><img src="../logo/mark-color.svg" height="48"><span>vector</span></div>
+    </div>
+    <div class="row"><span class="k">16</span>
+      <div class="cell" style="grid-template-columns:auto auto;gap:28px"><img src="../logo/favicon.svg" width="16"><img class="px" src="../logo/favicon-16.png" width="128"><span>favicon, x8</span></div>
+      <div class="cell" style="grid-template-columns:auto auto;gap:28px"><img src="../logo/mark-night-small.svg" height="16"><img class="px" src="../logo/src/mark-night-16.png" height="128"><span>night, x8</span></div>
+      <div class="cell light" style="grid-template-columns:auto auto;gap:28px"><img src="../logo/mark-color-small.svg" height="16"><img class="px" src="../logo/src/mark-color-16.png" height="128"><span>colour, x8</span></div>
+      <div class="cell light"><img src="../logo/mark-ink.svg" height="16" style="margin-right:0"><span>ink</span></div>
+    </div>
+  </div>
+</div>
+</body></html>

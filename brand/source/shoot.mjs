@@ -37,3 +37,22 @@ export async function shoot(jobs) {
     server.close()
   }
 }
+
+/** Opens one page (relative to brand/) and returns its awaited window.result. */
+export async function evaluate(page) {
+  const server = createServer(async (req, res) => {
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
+    const body = await readFile(join(root, path)).catch(() => null)
+    if (!body) return res.writeHead(404).end()
+    res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' }).end(body)
+  }).listen(0)
+  const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true })
+  try {
+    const tab = await browser.newPage()
+    await tab.goto(`http://localhost:${server.address().port}/${page}`, { waitUntil: 'networkidle0' })
+    return await tab.evaluate(() => window.result)
+  } finally {
+    await browser.close()
+    server.close()
+  }
+}

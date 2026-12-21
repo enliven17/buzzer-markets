@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Source of the brand kit boards. kit.html?s=1..5 is captured to kit/0N-*.png at 1920 x 1080 by render.mjs. -->
+<!-- Source of the brand kit boards. kit.html?s=1..5 is captured to kit/0N-*.png at 1920 x 1080 by render.mjs. v2: dark first. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -7,169 +7,146 @@
 <link rel="stylesheet" href="../source/base.css">
 <style>
   body { width: 1920px; height: 1080px; overflow: hidden; }
-  .board { width: 1920px; height: 1080px; padding: 80px 96px 88px; display: flex; flex-direction: column; }
-  .top { display: flex; justify-content: space-between; align-items: center; font: 400 15px Plex, monospace; color: var(--mute-aa); }
-  .top b { font-weight: 400; color: var(--ink); margin-right: 16px; }
-  h1 { font-size: 88px; line-height: 92px; letter-spacing: -4.4px; font-weight: 500; margin: 36px 0 48px; }
-  h1 span { color: var(--dim); }
+  .board { width: 1920px; height: 1080px; padding: 72px 96px 88px; display: flex; flex-direction: column; }
+  .top { display: flex; justify-content: space-between; align-items: center; font: 400 15px Plex, monospace; color: #8e8e8e; }
+  .top b { font-weight: 400; color: #fff; margin-right: 16px; }
+  h1 { font-size: 64px; line-height: 68px; letter-spacing: -3px; font-weight: 500; margin: 32px 0 44px; }
   .grid { flex: 1; min-height: 0; display: grid; gap: 16px; }
-  .card { position: relative; background: var(--bg2d); border-radius: 32px; corner-shape: superellipse(1.5); overflow: hidden; padding: 28px; display: flex; flex-direction: column; }
+  .card { position: relative; background: hsla(0, 0%, 100%, .05); border-radius: 32px; corner-shape: superellipse(1.5); overflow: hidden; padding: 28px; display: flex; flex-direction: column; }
   .card.c { align-items: center; justify-content: center; }
-  .card.ink { background: #191919; color: #fff; --color-primary-background: #191919; }
-  .card.pillbg { background: var(--pill); color: #fff; }
-  .card.white { background: #fff; box-shadow: inset 0 0 0 1px var(--shading); }
-  .cap { position: absolute; left: 28px; bottom: 24px; right: 28px; display: flex; justify-content: space-between; gap: 16px; }
-  .cap span { font: 400 13px/18px Plex, monospace; color: var(--mute-aa); }
-  .ink .cap span, .pillbg .cap span { color: #8e8e8e; }
+  .card.light { background: #fff; }
+  .cap { position: absolute; left: 28px; bottom: 24px; right: 28px; display: flex; justify-content: space-between; gap: 16px; font: 400 13px/18px Plex, monospace; color: #8e8e8e; }
+  .light .cap { color: #6e6e6e; }
   .k { font: 400 13px/16px Plex, monospace; color: var(--mute-aa); }
-  .ink .up, .pillbg .up { color: var(--accent-green); } .ink .down, .pillbg .down { color: var(--soft-red); }
-  .mk { display: flex; flex-direction: column; }
-  .mk-head, .mk-foot { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 12px 12px; }
 </style>
 </head>
-<body>
+<body class="canvas grain">
 <section class="board">
-  <div class="top"><p><b id="n"></b><span id="t"></span></p><p>[buzzer] brand kit v1</p></div>
-  <h1 id="h"></h1>
+  <div class="top"><p><b id="n"></b><span id="t"></span></p><p>[buzzer] brand kit v2</p></div>
+  <h1 id="h" class="two-tone"></h1>
   <div class="grid" id="g"></div>
 </section>
 <script type="module">
-import { logo, disc, market, GAMES, sparkline } from '../source/parts.js'
+import { logo, photoMark, photoLockup, disc, market, GAMES, sparkline, discRow, pass, sign } from '../source/parts.js'
 import { MARK } from '../mark.js'
 
 const s = Number(new URLSearchParams(location.search).get('s') ?? 1)
 const T = ['Logo', 'Colour', 'Type', 'Usage', 'Applications']
 const H = [
-  'The b is a record. <span>It turns with the game.</span>',
-  'Achromatic. <span>The market brings the colour.</span>',
-  'One grotesk, two weights. <span>Mono for the tape.</span>',
-  'Give it room. <span>Keep it whole.</span>',
-  'Quiet chrome, <span>loud numbers.</span>',
+  'The b is a disc.<br><span>It turns with the game.</span>',
+  'Monochrome chrome.<br><span>The market brings colour.</span>',
+  'One grotesk.<br><span>Mono for the tape.</span>',
+  'Give it room.<br><span>Keep it whole.</span>',
+  'Quiet chrome.<br><span>Loud numbers.</span>',
 ]
 document.getElementById('n').textContent = `0${s}`
 document.getElementById('t').textContent = T[s - 1]
 document.getElementById('h').innerHTML = H[s - 1]
 const g = document.getElementById('g')
 const set = (cols, rows, html) => { g.style.gridTemplateColumns = cols; g.style.gridTemplateRows = rows; g.innerHTML = html }
-const icon = (px) => `<img src="../logo/app-icon.svg" width="${px}" height="${px}" style="display:block;filter:drop-shadow(0 ${px / 40}px ${px / 16}px #00000030)">`
+const icon = (px) => `<img src="../logo/app-icon.svg" width="${px}" height="${px}" style="display:block;filter:drop-shadow(0 ${px / 30}px ${px / 12}px #0009)">`
 
 /* 01 logo */
-if (s === 1) set('1.25fr 1fr 1fr', '1fr 1fr', `
-  <div class="card c white" style="grid-row:span 2">${logo('mark', 'color', 300)}
-    <div class="cap"><span>The mark. Inter 500 brackets, and a b whose bowl is a record:<br>the counter is the spindle hole, the label splits up and down.</span></div></div>
-  <div class="card c">${logo('lockup', 'color', 76)}<div class="cap"><span>Lockup, colour</span><span>logo/lockup-color.svg</span></div></div>
-  <div class="card c ink">${logo('lockup', 'night', 76)}<div class="cap"><span>On dark, white with the label</span><span>#191919</span></div></div>
-  <div class="card c" style="gap:22px">
-    <div style="display:flex;align-items:center;gap:28px">${logo('lockup', 'ink', 44)}<span class="k">→ on scroll →</span>${logo('mark', 'ink', 44)}</div>
-    <div class="cap"><span>[buzzer] collapses to [b] in the header, as in the app</span></div></div>
-  <div class="card c" style="flex-direction:row;gap:32px;align-items:center">${icon(150)}${icon(64)}${icon(40)}
-    <div class="cap"><span>App icon, 1024 to 40 px</span><span>logo/app-icon.svg</span></div></div>
+if (s === 1) set('1.3fr 1fr 1fr', '1fr 1fr', `
+  <div class="card c" style="grid-row:span 2">${photoMark(300)}<div class="cap"><span>photo mark</span><span>48 px and up</span></div></div>
+  <div class="card c">${photoLockup(78)}<div class="cap"><span>lockup</span><span>on dark</span></div></div>
+  <div class="card c light">${photoLockup(78, true)}<div class="cap"><span>lockup</span><span>on light</span></div></div>
+  <div class="card c" style="flex-direction:row;gap:44px">${logo('mark', 'night', 104)}<span style="background:#fff;border-radius:20px;corner-shape:superellipse(1.5);padding:22px 26px">${logo('mark', 'color', 60)}</span>${logo('mark', 'white', 60)}
+    <div class="cap"><span>vector</span><span>small sizes, one colour</span></div></div>
+  <div class="card c" style="flex-direction:row;gap:36px">${icon(168)}${icon(72)}${icon(44)}<img src="../logo/favicon.svg" width="16">
+    <div class="cap"><span>app icon</span><span>1024 to 16</span></div></div>
 `)
 
 /* 02 colour */
 if (s === 2) {
-  // [name, value, use, swatch background, text colour, optional lower band (colour, height %)]
-  const INK = '#191919', WH = '#fff', M = 'var(--mute-aa)'
+  const W = '#fff', I = '#191919'
   const S = [
-    ['Primary background', '#FFFFFF', 'canvas', '#fff;box-shadow:inset 0 0 0 1px hsla(0,0%,10%,.1)', INK],
-    ['Primary label', '#191919', 'text, black', '#191919', WH],
-    ['Secondary background', '#EEEEEE', 'sheets, wells', '#eee', INK],
-    ['Secondary background dark', '#F2F2F2', 'order rail, pricing cards', '#f2f2f2', INK],
-    ['Secondary label', '#7E7E7E', 'AA for numbers #6E6E6E', 'linear-gradient(90deg,#7e7e7e 0 50%,#6e6e6e 50%)', WH],
-    ['Tertiary label', '#A6A6A6', 'timestamps, placeholders', '#a6a6a6', INK],
-    ['Shading', 'black 5%', 'fills instead of borders', 'hsla(0,0%,10%,.05)', INK],
-    ['Border', 'black 10%', 'device frames only', '#fff;box-shadow:inset 0 0 0 2px hsla(0,0%,10%,.1)', INK],
-    ['Shading dark', 'black 20%', 'pressed, scrims', 'hsla(0,0%,10%,.2)', INK],
-    ['Primary pill', '#242424 → #101010', 'the one loud element', 'var(--pill)', WH],
-    ['Up', '#178F51  text #127A45', 'tint #34C7591A', 'linear-gradient(#178f51 0 56%,#34c7591a 56%)', INK],
-    ['Down', '#F34D4D  text #D42A2A', 'tint #FF39411A', 'linear-gradient(#f34d4d 0 56%,#ff39411a 56%)', INK],
-    ['Dark background', '#191919', 'canvas, dark', '#191919', WH],
-    ['Dark secondary', '#202020 / #252525', 'sheets, order rail', 'linear-gradient(90deg,#202020 0 50%,#252525 50%)', WH],
-    ['Dark shading', 'white 5% on #191919', 'fills, dark', 'linear-gradient(hsla(0,0%,100%,.05),hsla(0,0%,100%,.05)),#191919', WH],
-    ['Dark pill', '#FFFFFF, label #191919', 'the pill inverts in dark', '#fff;box-shadow:inset 0 0 0 12px #191919', INK],
-    ['Up on dark', '#2EE565', 'text on dark, playbar', 'linear-gradient(#191919 0 56%,#2ee565 56%)', INK],
-    ['Down on dark', '#FF5A5F', 'text on dark, playbar', 'linear-gradient(#191919 0 56%,#ff5a5f 56%)', INK],
+    ['Canvas', '#191919 to #0F0F0F', 'linear-gradient(#191919,#0f0f0f);box-shadow:inset 0 0 0 1px hsla(0,0%,100%,.08)', W],
+    ['Secondary', '#202020', '#202020', W],
+    ['Secondary dark', '#252525', '#252525', W],
+    ['Shading', 'white 5%', 'hsla(0,0%,100%,.05)', W],
+    ['Label', '#FFFFFF', '#fff', I],
+    ['Secondary label', '#8E8E8E', '#8e8e8e', I],
+    ['Paper', '#FFFFFF', '#fff', I],
+    ['Paper secondary', '#F2F2F2', '#f2f2f2', I],
+    ['Shading light', 'black 5%', 'linear-gradient(hsla(0,0%,10%,.05),hsla(0,0%,10%,.05)),#fff', I],
+    ['Ink', '#191919', '#191919;box-shadow:inset 0 0 0 1px hsla(0,0%,100%,.08)', W],
+    ['Ink label', '#6E6E6E', '#6e6e6e', W],
+    ['Button on light', '#242424 to #101010', 'linear-gradient(#242424,#101010);box-shadow:inset 0 0 0 1px hsla(0,0%,100%,.08)', W],
+    ['Up', '#178F51', '#178f51', W],
+    ['Up on dark', '#2EE565', '#2ee565', I],
+    ['Down', '#F34D4D', '#f34d4d', W],
+    ['Down on dark', '#FF5A5F', '#ff5a5f', I],
   ]
-  set('repeat(6,1fr)', '1fr 1fr 1fr', S.map(([n, v, u, bg, fg]) => `
-    <div class="card" style="padding:22px 24px;justify-content:flex-end;background:${bg}">
-      <div class="small-label" style="color:${fg}">${n}</div>
-      <div class="k" style="color:${fg};opacity:.78">${v}</div>
-      <div class="k" style="color:${fg};opacity:.55">${u}</div>
-    </div>`).join(''))
-  g.insertAdjacentHTML('afterend', `<div style="display:flex;justify-content:space-between;margin-top:20px" class="k"><span>Row 1 light neutrals · row 2 fills and signals · row 3 dark mode, [data-theme=dark]</span><span>Team colours appear inside disc artwork only</span></div>`)
+  const sw = ([n, v, bg, fg]) => `<div class="card" style="padding:20px 22px;justify-content:flex-end;background:${bg}"><div class="small-label" style="color:${fg}">${n}</div><div class="k" style="color:${fg};opacity:.7">${v}</div></div>`
+  set('repeat(6,1fr)', '1fr 1fr 1fr', S.slice(0, 12).map(sw).join('') + S.slice(12).map(sw).join('') + `
+    <div class="card c" style="grid-column:span 2;flex-direction:row;gap:10px;padding:20px 20px 40px">
+      ${['lal', 'bos', 'gsw', 'den', 'nyk', 'mia'].map((k, i) => disc(GAMES[k], 78, i * 40, { crests: false })).join('')}
+      <div class="cap" style="bottom:12px"><span>disc artwork</span><span>team casts</span></div></div>`)
 }
 
 /* 03 type */
 if (s === 3) {
   const R = [
-    ['display', '56 / 56 / -2.4', 500, 56, 56, -2.4, '64.2%', 'hero probability, balance'],
-    ['super-title', '28 / 34 / -1.64', 500, 28, 34, -1.64, 'Every play moves the price', 'page titles, [brackets]'],
-    ['large-title', '22 / 28 / -1.21', 500, 22, 28, -1.21, 'Lakers win vs Celtics?', 'sheet titles'],
-    ['title', '20 / 25 / -0.43', 500, 20, 25, -.43, 'Portfolio value', 'card figures'],
-    ['body', '17 / 22 / -0.43', 400, 17, 22, -.43, 'You bought 31 Yes shares at 64¢.', 'running text'],
-    ['body-semibold', '17 / 22 / -0.43', 500, 17, 22, -.43, 'Buy Yes · $20', 'buttons, row titles'],
-    ['subhead', '15 / 20 / -0.23', 400, 15, 20, -.23, '$1.2M vol · settles at full time', 'meta, summary rows'],
-    ['footnote', '13 / 16 / 0', 400, 13, 16, 0, 'Q3 4:12 · NBA', 'timestamps, legal'],
-    ['note-mono', '13 / 16 / 0 Plex', 400, 13, 16, 0, '7xKX…9fQ2  slot 318 204 551', 'tickers, ids, tx'],
+    ['display', '56 / 56', 500, 56, 56, -2.4, '64.2%'],
+    ['super-title', '28 / 34', 500, 28, 34, -1.64, 'Every play moves'],
+    ['large-title', '22 / 28', 500, 22, 28, -1.21, 'Lakers beat the Celtics?'],
+    ['title', '20 / 25', 500, 20, 25, -.43, 'Portfolio value'],
+    ['body', '17 / 22', 400, 17, 22, -.43, 'You hold 31 Yes at 64\u00a2'],
+    ['body-semibold', '17 / 22', 500, 17, 22, -.43, 'Buy Yes $20'],
+    ['subhead', '15 / 20', 400, 15, 20, -.23, '$1.2M vol'],
+    ['footnote', '13 / 16', 400, 13, 16, 0, 'Q3 4:12 NBA'],
+    ['note-mono', '13 / 16', 400, 13, 16, 0, '7xKX 9fQ2 4hLm vB3s'],
   ]
-  const row = ([n, m, w, fs, lh, tr, txt, use]) => `
-    <div style="display:grid;grid-template-columns:170px 1fr 230px;align-items:baseline;gap:20px;padding:8px 0;box-shadow:0 1px 0 var(--shading)">
-      <span class="k" style="color:var(--ink)">.${n}</span>
-      <span style="font-family:${n === 'note-mono' ? 'Plex' : 'Inter'};font-weight:${w};font-size:${fs * 1.5}px;line-height:${lh * 1.5}px;letter-spacing:${tr * 1.5}px;${n === 'display' ? 'font-variant-numeric:tabular-nums' : ''}">${txt}</span>
-      <span class="k">${m}<br><span style="color:var(--dim)">${use}</span></span>
+  const row = ([n, m, w, fs, lh, tr, txt]) => `
+    <div style="display:grid;grid-template-columns:180px 1fr 110px;align-items:baseline;gap:20px;padding:7px 0">
+      <span class="k">.${n}</span>
+      <span style="font-family:${n === 'note-mono' ? 'Plex' : 'Inter'};font-weight:${w};font-size:${fs * 1.5}px;line-height:${lh * 1.5}px;letter-spacing:${tr * 1.5}px;font-variant-numeric:tabular-nums">${txt}</span>
+      <span class="k" style="text-align:right">${m}</span>
     </div>`
   set('560px 1fr', '1fr', `
-    <div style="display:flex;flex-direction:column;gap:16px">
-      <div class="card" style="flex:1.4;justify-content:space-between">
-        <span class="k">Inter, 400 and 500 only · cv11 ss01</span>
+    <div style="display:grid;grid-template-rows:1.4fr 1fr;gap:16px">
+      <div class="card" style="justify-content:space-between">
+        <span class="k">Inter 400 500</span>
         <div style="font-size:250px;line-height:.8;letter-spacing:-12px;font-weight:500">Aa</div>
-        <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="body">Regular 400</span><span class="body-semibold">Medium 500</span><span class="k">OFL</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="body">Regular</span><span class="body-semibold">Medium</span></div>
       </div>
-      <div class="card ink" style="flex:1;justify-content:space-between">
-        <span class="k" style="color:#8e8e8e">IBM Plex Mono 400 · tickers, order ids, timestamps.<br>Prices stay in Inter with tabular figures.</span>
-        <div><div class="mono" style="font-size:40px;line-height:48px;letter-spacing:-1px">0123456789<br>7xKX…9fQ2</div><div class="tab" style="font-size:40px;line-height:48px;letter-spacing:-1.6px;font-weight:500;margin-top:8px">64¢ <span class="up">+3.1</span> <span class="down">−2.4</span></div></div>
+      <div class="card" style="justify-content:space-between">
+        <span class="k">IBM Plex Mono 400</span>
+        <div><div class="mono" style="font-size:38px;line-height:46px;letter-spacing:-1px">0123456789</div><div class="tab" style="font-size:40px;line-height:48px;letter-spacing:-1.6px;font-weight:500;margin-top:8px">64\u00a2 <span class="up">+3.1</span> <span class="down">\u22122.4</span></div></div>
       </div>
     </div>
-    <div class="card white" style="padding:20px 32px;justify-content:center">
-      ${R.map(row).join('')}
-      <div class="k" style="margin-top:14px;display:flex;justify-content:space-between"><span>Roles from app/globals.css, mobile values, shown at 1.5x</span><span>at 640 px and up the roles step down: body 15, subhead 13</span></div>
-    </div>
+    <div class="card" style="padding:24px 36px;justify-content:center">${R.map(row).join('')}</div>
   `)
 }
 
 /* 04 usage */
 if (s === 4) {
-  const X = MARK.disc.r / MARK.h // clear space as a share of the mark height
-  const mh = 230, x = Math.round(X * mh), k = mh / MARK.h
-  const tile = (ok, label, inner, style = '', light = false) => `
-    <div class="card c" style="padding:16px;${style}">${inner}
-      <div class="cap" style="bottom:16px;left:18px;right:18px"><span style="color:${ok ? 'var(--up-text)' : 'var(--down-text)'}">${ok ? 'Do' : 'Don’t'}</span><span style="text-align:right;${light ? 'color:#ffffffcc' : ''}">${label}</span></div></div>`
-  const m = (tone, h = 64) => logo('mark', tone, h)
-  set('1.05fr 0.75fr 1.5fr', '1fr', `
-    <div class="card white c">
-      <div style="position:relative;padding:${x}px;outline:1.5px dashed var(--shading-dark)">
-        ${logo('mark', 'color', mh)}
-        ${[[0, 0], ['auto', 0, 0], [0, 'auto', 'auto', 0], ['auto', 'auto', 0, 0]].map(([l, t, r = 'auto', b = 'auto']) => `<div style="position:absolute;left:${l === 'auto' ? 'auto' : l + 'px'};top:${t === 'auto' ? 'auto' : t + 'px'};right:${r === 'auto' ? 'auto' : r + 'px'};bottom:${b === 'auto' ? 'auto' : b + 'px'};width:${x}px;height:${x}px;background:var(--down-tint);display:grid;place-items:center" class="k">x</div>`).join('')}
-        <div style="position:absolute;left:${x + MARK.disc.cx[0] * k}px;top:${x + MARK.disc.cx[1] * k}px;width:${x}px;height:0;border-top:1.5px solid var(--down)"></div>
-        <span class="k" style="position:absolute;left:${x + MARK.disc.cx[0] * k + x / 2 - 4}px;top:${x + MARK.disc.cx[1] * k + 6}px;color:var(--down-text)">x</span>
+  const mh = 220, x = Math.round((MARK.disc.r / MARK.h) * mh)
+  const tile = (ok, label, inner, light = false) => `
+    <div class="card c ${light ? 'light' : ''}" style="padding:16px">${inner}
+      <div class="cap" style="bottom:16px;left:20px;right:20px"><span style="color:${ok ? (light ? '#191919' : '#fff') : '#8e8e8e'}">${ok ? 'do' : 'don\u2019t'}</span><span>${label}</span></div></div>`
+  set('1fr 0.72fr 1.5fr', '1fr', `
+    <div class="card c">
+      <div style="position:relative;padding:${x}px;background:hsla(0,0%,100%,.05);border-radius:4px">
+        ${photoMark(mh)}
+        <span class="k" style="position:absolute;left:${x / 2 - 4}px;top:${x / 2 - 8}px">x</span><span class="k" style="position:absolute;right:${x / 2 - 4}px;bottom:${x / 2 - 8}px">x</span>
       </div>
-      <div class="cap"><span>Clear space x = the radius of the record, on every side of the bracket box.</span></div>
+      <div class="cap"><span>clear space</span><span>x = disc radius</span></div>
     </div>
-    <div class="card" style="gap:22px;justify-content:center">
-      <span class="k">Minimum size</span>
-      <div style="display:flex;align-items:flex-end;gap:18px">${logo('mark', 'color', 48)}${logo('mark', 'color', 32, 'small')}${logo('mark', 'color', 24, 'small')}${logo('mark', 'color', 16, 'small')}</div>
-      <span class="k">48 · 32 · 24 · 16 px tall. Under 48 px use the small cut: no label groove, a larger hole.</span>
-      <div style="margin-top:12px">${logo('lockup', 'color', 24, 'small')}</div>
-      <span class="k">Lockup: 24 px tall, 96 px wide minimum.</span>
-      <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><img src="../logo/favicon-32.png" width="32"><img src="../logo/favicon.svg" width="16"><span class="k">favicon 32 / 16</span></div>
+    <div class="card" style="gap:20px;justify-content:center">
+      <div style="display:flex;align-items:flex-end;gap:20px">${photoMark(96)}${photoMark(48)}</div>
+      <span class="k">photo, 48 px and up</span>
+      <div style="display:flex;align-items:flex-end;gap:18px;margin-top:22px">${logo('mark', 'night', 32, 'small')}${logo('mark', 'night', 24, 'small')}${logo('mark', 'white', 16, 'small')}<img src="../logo/favicon.svg" width="16"></div>
+      <span class="k">vector, under 48 px</span>
     </div>
     <div class="grid" style="grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr">
-      ${tile(true, 'colour on white', m('color'), 'background:#fff;box-shadow:inset 0 0 0 1px var(--shading)')}
-      ${tile(true, 'night on #191919', m('night'), 'background:#191919', true).replace(/var\(--up-text\)/, 'var(--accent-green)')}
-      ${tile(true, 'white on dark photography', m('white'), 'background:linear-gradient(#0000 55%,#000c),url(src/stadium.png) center 40%/auto 160%', true).replace(/var\(--up-text\)/, 'var(--accent-green)')}
-      ${tile(false, 'recolour the brackets', `<div style="filter:none">${m('color').replace(/fill="#191919"/, 'fill="#178f51"')}</div>`, 'background:#fff;box-shadow:inset 0 0 0 1px var(--shading)')}
-      ${tile(false, 'stretch, rotate or add effects', `<div style="transform:rotate(-14deg) scaleX(1.3);filter:drop-shadow(0 8px 12px #0007)">${m('color')}</div>`, 'background:#fff;box-shadow:inset 0 0 0 1px var(--shading)')}
-      ${tile(false, 'set it in capitals or another face', `<span style="font:700 34px Georgia,serif;letter-spacing:1px">[BUZZER]</span>`, 'background:#fff;box-shadow:inset 0 0 0 1px var(--shading)')}
+      ${tile(true, 'photo on dark', photoMark(70))}
+      ${tile(true, 'photo on light', photoMark(70, true), true)}
+      ${tile(true, 'one colour', logo('mark', 'white', 70))}
+      ${tile(false, 'recolour', logo('mark', 'white', 70).replace(/fill="#ffffff"/, 'fill="#2ee565"'))}
+      ${tile(false, 'stretch or rotate', `<div style="transform:rotate(-14deg) scaleX(1.3)">${photoMark(70)}</div>`)}
+      ${tile(false, 'glow or shadow', `<div style="filter:drop-shadow(0 0 18px #2ee565cc)">${photoMark(70)}</div>`)}
     </div>
   `)
 }
@@ -177,74 +154,52 @@ if (s === 4) {
 /* 05 applications */
 if (s === 5) {
   const G = GAMES
-  const blank = '<div style="width:54px;height:54px;border-radius:14px;corner-shape:superellipse(1.5);background:hsla(0,0%,100%,.16);backdrop-filter:blur(8px)"></div>'
-  set('360px 1fr 1fr 420px', '1.22fr 1fr', `
-    <div class="card" style="grid-row:span 2;padding:0;background:#e9e9e9;align-items:center;justify-content:center">
-      <div style="position:relative;width:290px;height:596px;margin-top:-34px;border-radius:50px;corner-shape:superellipse(1.5);background:#0b0b0b;padding:10px;box-shadow:var(--shadow-long)">
-        <div style="position:relative;height:100%;border-radius:43px;overflow:hidden;background:url(src/stadium.png) 27% 52%/auto 150%;">
-          <div style="position:absolute;inset:0;backdrop-filter:blur(10px) brightness(1.35);background:linear-gradient(#0006,#0000 45%,#0004)"></div>
-          <div style="position:relative;padding:18px 26px 0;display:flex;justify-content:space-between;color:#fff" class="small-label"><span>9:41</span><span class="mono" style="font-size:11px">5G ▮▮▮</span></div>
-          <div style="position:relative;margin:26px 18px 0;padding:14px;border-radius:24px;corner-shape:superellipse(1.5);background:hsla(0,0%,100%,.82);backdrop-filter:blur(20px)">
-            <div style="display:flex;align-items:center;gap:8px" class="footnote-semibold"><img src="../logo/favicon.svg" width="18"><span>Live</span><span class="live" style="margin-left:auto"></span></div>
-            <div style="display:flex;align-items:center;gap:12px;margin-top:10px">${disc(G.epl, 54, 30, false)}<div><div class="footnote" style="color:var(--mute-aa)">ARS · CHE · 67'</div><div class="large-title tab">58% <span class="footnote-semibold down">−2.4</span></div></div></div>
-          </div>
-          <div style="position:relative;display:grid;grid-template-columns:repeat(4,54px);justify-content:space-between;row-gap:24px;padding:24px 20px 0">
-            ${blank}${blank}${blank}${blank}${blank}${blank}
-            <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><img src="../logo/app-icon.svg" width="54" style="display:block;filter:drop-shadow(0 0 1px #fff6)"><span style="color:#fff;font-size:11px;font-weight:500">Buzzer</span></div>
-            ${blank}
-          </div>
-          <div style="position:absolute;left:12px;right:12px;bottom:12px;height:78px;border-radius:30px;corner-shape:superellipse(1.5);background:hsla(0,0%,100%,.2);backdrop-filter:blur(20px);display:flex;justify-content:space-around;align-items:center">${blank}${blank}${blank}${blank}</div>
+  const at = (c, r) => `grid-column:${c};grid-row:${r}`
+  const phone = `
+    <div style="position:relative;width:300px;height:620px;border-radius:52px;corner-shape:superellipse(1.5);background:#050505;padding:10px;box-shadow:var(--shadow-dark),inset 0 0 0 1px #ffffff14">
+      <div class="grain" style="height:100%;border-radius:44px;overflow:hidden;background:linear-gradient(#191919,#0f0f0f)">
+        <div style="display:flex;justify-content:space-between;padding:18px 26px 0" class="small-label"><span>9:41</span><span class="mono" style="font-size:11px">5G</span></div>
+        <div class="two-tone" style="padding:34px 22px 0;font-size:24px;line-height:27px;letter-spacing:-1px;font-weight:500">Every play moves.<br><span>So does the price.</span></div>
+        <div style="position:absolute;left:10px;right:10px;top:166px;height:250px">${discRow(280, 250, 112, { games: ['gsw', 'lal', 'bos', 'den', 'mia', 'phx'] })}</div>
+        <div style="position:absolute;left:30px;right:30px;bottom:34px;display:grid;gap:10px"><span class="btn lg" style="width:100%">Get started</span><span class="btn lg sec" style="width:100%">Log in</span></div>
+      </div>
+    </div>`
+  const web = `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 30px 14px">${logo('lockup', 'night', 24, 'small')}<div style="display:flex;gap:22px;align-items:center" class="subhead-semibold"><span>[markets]</span><span>[live]</span><span>[portfolio]</span><span class="btn" style="height:36px;padding:0 16px;border-radius:12px">Enter app</span></div></div>
+    <div style="position:relative;flex:1;margin:0 16px 16px;border-radius:24px;corner-shape:superellipse(1.5);overflow:hidden;background:hsla(0,0%,100%,.03)">
+      <div class="two-tone" style="position:absolute;left:28px;top:24px;font-size:26px;line-height:29px;letter-spacing:-1.2px;font-weight:500">Every play moves.<br><span>So does the price.</span></div>
+      <div id="row" style="position:absolute;inset:0"></div>
+      <div style="position:absolute;left:28px;bottom:22px;display:flex;gap:10px"><span class="btn">Enter app</span><span class="btn sec">[membership]</span></div>
+    </div>`
+  const sheet = `
+    <div style="position:relative;width:340px;height:620px;border-radius:52px;corner-shape:superellipse(1.5);background:#050505;padding:10px;box-shadow:var(--shadow-dark),inset 0 0 0 1px #ffffff14">
+      <div style="position:relative;height:100%;border-radius:44px;overflow:hidden;background:#0c0c0c">
+        <div style="position:absolute;left:50%;top:-40px;transform:translateX(-50%);opacity:.5">${disc(G.lal, 300, 10)}</div>
+        <div style="position:absolute;left:0;right:0;bottom:0;height:470px;padding:28px 20px 24px;background:#202020;border-radius:36px 36px 0 0;corner-shape:superellipse(1.5);display:flex;flex-direction:column;gap:16px">
+                    <div><div class="large-title">Buy Yes $20 on LAL</div><div class="footnote tab" style="color:#8e8e8e;margin-top:4px">31 shares at 64\u00a2, pays $31</div></div>
+          <div style="display:flex;justify-content:center;margin-top:6px">${pass('front', 300)}</div>
+          <div class="subhead" style="color:#8e8e8e;text-align:center">Members trade every play.</div>
+          <span class="btn lg" style="width:100%;margin-top:auto;flex-shrink:0">Join and place bet</span>
         </div>
       </div>
-      <div class="cap"><span>Home screen</span><span>app-icon.svg</span></div>
-    </div>
-
-    <div class="card" style="grid-column:span 2;padding:0;background:#fff;box-shadow:inset 0 0 0 1px var(--shading)">
-      <div style="height:38px;display:flex;align-items:center;gap:7px;padding:0 18px;box-shadow:0 1px 0 var(--shading)"><i style="width:10px;height:10px;border-radius:9px;background:var(--shading-dark)"></i><i style="width:10px;height:10px;border-radius:9px;background:var(--shading-dark)"></i><i style="width:10px;height:10px;border-radius:9px;background:var(--shading-dark)"></i><span class="mono" style="margin:0 auto;font-size:12px;color:var(--mute-aa);background:var(--shading);padding:4px 60px;border-radius:999px">buzzer.markets</span></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 30px">${logo('lockup', 'color', 26)}<div style="display:flex;gap:22px;align-items:center" class="subhead-semibold"><span>[markets]</span><span>[live]</span><span>[portfolio]</span><span>[membership]</span><span class="pill" style="height:36px;padding:0 16px">Enter app</span></div></div>
-      <div style="position:relative;flex:1;margin:0 16px 16px;border-radius:24px;corner-shape:superellipse(1.5);overflow:hidden;background:url(src/stadium.png) center 62%/cover">
-        <div style="position:absolute;inset:0;background:linear-gradient(90deg,#000c,#0004 60%,#0000)"></div>
-        <div style="position:absolute;left:32px;bottom:28px;color:#fff;max-width:400px">
-          <div style="font-size:40px;line-height:42px;letter-spacing:-1.9px;font-weight:500">Every play<br>moves the price.</div>
-          <div class="subhead" style="margin-top:10px;color:#ffffffb3">Live markets on football, NBA, NFL and tennis.</div>
-          <div style="display:flex;gap:10px;margin-top:16px"><span class="pill" style="background:#fff;color:#191919">Enter app</span><span class="pill sec" style="background:#ffffff26;color:#fff">[membership]</span></div>
-        </div>
-        <div style="position:absolute;right:22px;bottom:22px;width:372px;background:#fff;border-radius:24px;corner-shape:superellipse(1.5);box-shadow:var(--shadow-long)">${market(G.nba, { chips: false, rot: 40 })}</div>
+    </div>`
+  set('380px 1fr 1fr 420px', '1.45fr 1fr', `
+    <div class="card c" style="${at(1, '1 / span 2')};padding:0">${phone}</div>
+    <div class="card" style="${at('2 / span 2', 1)};padding:0">${web}</div>
+    <div class="card" style="${at(2, 2)};padding:14px;flex-direction:row;gap:18px">
+      <div class="grain" style="position:relative;width:206px;flex-shrink:0;border-radius:20px;corner-shape:superellipse(1.5);overflow:hidden;background:linear-gradient(#202020,#0e0e0e)"><div style="position:absolute;left:-40px;top:-30px">${disc(G.lal, 300, 14)}</div></div>
+      <div style="display:flex;flex-direction:column;gap:10px;padding:6px 6px 4px 0;flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:10px"><img src="../logo/favicon.svg" width="34"><div><div class="subhead-semibold">[buzzer]</div><div class="footnote" style="color:#6e6e6e">@buzzermarkets</div></div></div>
+        <div class="subhead">Lakers to win, 57\u00a2 to 64\u00a2 on one three.</div>
+        <div style="margin-top:auto;display:flex;align-items:baseline;gap:10px"><span style="font-size:44px;line-height:44px;letter-spacing:-2px;font-weight:500" class="tab">64%</span><span class="title tab up">+7.0</span></div>
+        <div>${sparkline(186, 34, 11, '#2ee565')}</div>
       </div>
     </div>
-
-    <div class="card" style="grid-row:span 2;padding:0;background:#fff;box-shadow:inset 0 0 0 1px var(--shading)">
-      <div style="display:flex;align-items:center;gap:10px;padding:18px 20px"><img src="../logo/app-icon.svg" width="40"><div><div class="subhead-semibold">[buzzer]</div><div class="footnote" style="color:var(--dim)">@buzzermarkets · 2m</div></div></div>
-      <div class="body" style="padding:0 20px 14px">Q4, 2:08 left. Lakers to win went from 57¢ to 64¢ on one three.</div>
-      <div style="position:relative;margin:0 14px;aspect-ratio:4/5;border-radius:24px;corner-shape:superellipse(1.5);overflow:hidden;background:url(src/court.png) 62% center/cover">
-        <div style="position:absolute;inset:0;background:linear-gradient(#0000 40%,#000b)"></div>
-        <div style="position:absolute;left:22px;top:20px">${logo('mark', 'white', 26)}</div>
-        <div style="position:absolute;left:22px;right:22px;bottom:20px;color:#fff">
-          <div class="footnote" style="color:#ffffffb3">LAL · BOS · Q4 2:08</div>
-          <div style="display:flex;align-items:baseline;gap:12px"><span class="display">64%</span><span class="title" style="color:var(--accent-green)">+7.0</span></div>
-          <div style="margin-top:6px;color:var(--accent-green)">${sparkline(332, 46, 11, '#2ee565')}</div>
-        </div>
-      </div>
-      <div style="display:flex;gap:18px;padding:14px 20px" class="footnote" ><span style="color:var(--mute-aa)">♡ 214</span><span style="color:var(--mute-aa)">↻ 38</span><span style="margin-left:auto;color:var(--mute-aa)">Social post</span></div>
-    </div>
-
-    <div class="card" style="padding:10px;background:#f2f2f2;justify-content:center">
-      <div style="background:#fff;border-radius:24px;corner-shape:superellipse(1.5)">${market(G.epl, { rot: 200 })}</div>
-      <div class="cap" style="bottom:14px"><span>Market card</span></div>
-    </div>
-
-    <div class="card c" style="background:#f2f2f2">
-      <div style="position:relative;width:410px;height:236px;margin-top:-18px;border-radius:24px;corner-shape:superellipse(1.5);background:var(--pill);color:#fff;overflow:hidden;padding:24px;box-shadow:var(--shadow-long)">
-        <div style="position:absolute;right:-90px;top:-70px;opacity:.95">${disc(G.nba, 300, 120, false)}</div>
-        <div style="position:relative;display:flex;flex-direction:column;height:100%;justify-content:space-between">
-          ${logo('mark', 'night', 30)}
-          <div><div class="super-title">[membership]</div><div class="subhead" style="color:#ffffff99">Season pass · all live markets</div></div>
-          <div style="display:flex;justify-content:space-between" class="mono"><span style="font-size:12px;color:#ffffffb3">PASS 0042 · 7xKX…9fQ2</span><span style="font-size:12px;color:#ffffffb3">VALID TO 06/27</span></div>
-        </div>
-      </div>
-      <div class="cap" style="bottom:14px"><span>Membership pass</span></div>
-    </div>
+    <div class="card c" style="${at(3, 2)}">${pass('back', 340)}</div>
+    <div class="card c" style="${at(4, '1 / span 2')};padding:0">${sheet}</div>
   `)
+  const row = document.getElementById('row')
+  row.innerHTML = discRow(row.clientWidth, row.clientHeight, Math.min(190, row.clientHeight * 0.66), { y: 0.53 })
 }
 </script>
 </body>

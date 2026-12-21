@@ -25,7 +25,8 @@ const rect = (x1, y1, x2, y2) => `M${r1(x1)} ${r1(y1)}H${r1(x2)}V${r1(y2)}H${r1(
 export const DISC_B = (() => {
   const r = 569, cy = -559, stemL = 148, stemW = 220
   const cx = stemL + r
-  return { r, cx, cy, stemL, stemW, hole: 0.13 * r, holeSmall: 0.2 * r, label: 0.4 * r, groove: 0.05 * r, advance: Math.round(cx + r + 96) }
+  // glint: the one specular wedge of the v2 vector disc, an annular sector on the data surface (degrees, screen y down).
+  return { r, cx, cy, stemL, stemW, hole: 0.13 * r, holeSmall: 0.2 * r, label: 0.4 * r, groove: 0.05 * r, glint: { r0: 0.52 * r, r1: 0.93 * r, at: -58, span: 34 }, advance: Math.round(cx + r + 96) }
 })()
 
 /** The disc b, x offset ox. detail: 'full' keeps the label groove, 'small' drops it for 16 to 48 px.
@@ -33,7 +34,9 @@ export const DISC_B = (() => {
 export const discB = (ox = 0, detail = 'full', open = false) => {
   const { r, cx, cy, stemL, stemW, label, groove } = DISC_B
   const hole = detail === 'small' ? DISC_B.holeSmall : DISC_B.hole
-  const parts = [rect(ox + stemL, -1490, ox + stemL + stemW, 0), circle(ox + cx, cy, r)]
+  const stem = rect(ox + stemL, -1490, ox + stemL + stemW, 0)
+  if (detail === 'photo') return stem // the photo disc is an image laid over the stem
+  const parts = [stem, circle(ox + cx, cy, r)]
   const gap = detail === 'full' ? groove : 0
   if (open) parts.push(circle(ox + cx, cy, label + gap, false))
   else {
@@ -52,6 +55,16 @@ export const labelHalves = (ox = 0, detail = 'full') => {
   const bl = (r) => `${r1(x - r * k)} ${r1(cy + r * k)}`, tr = (r) => `${r1(x + r * k)} ${r1(cy - r * k)}`
   const half = (from, to) => `M${from(L)}A${r1(L)} ${r1(L)} 0 0 1 ${to(L)}L${to(h)}A${r1(h)} ${r1(h)} 0 0 0 ${from(h)}Z`
   return { a: half(bl, tr), b: half(tr, bl) }
+}
+
+/** v2 CD hints for the colour versions: the clear hub as a ring filling the label groove, and one specular wedge. */
+export const cdHints = (ox = 0) => {
+  const { cx, cy, label, groove, glint: g } = DISC_B
+  const x = ox + cx, p = (r, a) => `${r1(x + r * Math.cos((a * Math.PI) / 180))} ${r1(cy + r * Math.sin((a * Math.PI) / 180))}`
+  const a0 = g.at - g.span / 2, a1 = g.at + g.span / 2
+  const glint = `M${p(g.r0, a0)}L${p(g.r1, a0)}A${r1(g.r1)} ${r1(g.r1)} 0 0 1 ${p(g.r1, a1)}L${p(g.r0, a1)}A${r1(g.r0)} ${r1(g.r0)} 0 0 0 ${p(g.r0, a0)}Z`
+  // the hub runs under the label too, so no background seam shows between label and ring
+  return { hub: circle(x, cy, label + groove) + circle(x, cy, DISC_B.hole, false), glint }
 }
 
 const glyph = (ch, x) => fmt(INTER.charToGlyph(ch).getPath(x, 0, 2048).toPathData(1))
