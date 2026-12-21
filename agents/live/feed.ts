@@ -187,7 +187,7 @@ export function parseCompetition(league: League, eventId: string, c: Comp): Game
   }
   const last = [...(c.details ?? [])].reverse().find((d) => d.scoringPlay || d.redCard);
   const lastEvent = last
-    ? `${last.clock?.displayValue ?? ""} ${last.type?.text ?? ""}${last.athletesInvolved?.[0]?.shortName ? ` · ${last.athletesInvolved[0].shortName}` : ""}`.trim()
+    ? `${last.clock?.displayValue ?? ""} ${last.type?.text ?? ""}${last.athletesInvolved?.[0]?.shortName ? `, ${last.athletesInvolved[0].shortName}` : ""}`.trim()
     : undefined;
   return {
     key: `${league.league}:${c.id ?? eventId}`,
