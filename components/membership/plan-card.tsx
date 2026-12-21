@@ -10,7 +10,16 @@ export interface Feature {
 }
 
 /** DESIGN §5.5 pricing card: bracket name, description, price, then 32px-icon feature rows. */
-export function PlanCard({ name, description, price, lead, features, className, children, backdrop }: {
+export function PlanCard({
+  name,
+  description,
+  price,
+  lead,
+  features,
+  className,
+  children,
+  backdrop,
+}: {
   name: string;
   description: string;
   price: ReactNode;
@@ -47,7 +56,7 @@ export function PlanCard({ name, description, price, lead, features, className, 
 export function PlanBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <div className="absolute -left-1/4 top-0 h-[140%] w-[90%] animate-spin-slow rounded-full opacity-60 blur-3xl motion-reduce:animate-none [background:conic-gradient(from_0deg,#552583,#007a33,#ef0107,#034694,#552583)] max-md:hidden" />
+      <div className="absolute -left-1/4 top-0 h-[140%] w-[90%] animate-spin-slow rounded-12 opacity-60 blur-3xl motion-reduce:animate-none [background:conic-gradient(from_0deg,#552583,#007a33,#ef0107,#034694,#552583)] max-md:hidden" />
       <div className="absolute inset-0 bg-gradient-to-l from-secondary-background-dark via-secondary-background-dark via-50% to-transparent" />
     </div>
   );

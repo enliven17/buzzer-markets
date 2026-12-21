@@ -22,7 +22,7 @@ const MIN_SOL_LAMPORTS = 15_000_000;
 function Step({ done, label, note }: { done: boolean; label: string; note: string }) {
   return (
     <li className="flex items-center gap-12">
-      <span aria-hidden className={cn("flex h-24 w-24 items-center justify-center rounded-full", done ? "bg-up-tint text-up-text" : "bg-shading text-secondary-label-aa")}>
+      <span aria-hidden className={cn("flex h-24 w-24 items-center justify-center rounded-12", done ? "bg-up-tint text-up-text" : "bg-shading text-secondary-label-aa")}>
         {done && <Check size={14} weight="bold" />}
       </span>
       <span className="subhead flex-1">{label}</span>

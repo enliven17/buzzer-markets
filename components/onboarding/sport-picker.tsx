@@ -34,10 +34,15 @@ export function SportPicker({ value, onChange }: { value: Sport[]; onChange: (ne
               onClick={() => onChange(on ? value.filter((v) => v !== s.id) : [...value, s.id])}
               className="group flex w-full flex-col items-center gap-8 rounded-20 transition-opacity active:opacity-60 focus-visible:outline-none"
             >
-              <span className={cn("relative rounded-full ring-offset-2 ring-offset-primary-background transition-shadow group-focus-visible:ring-1 group-focus-visible:ring-primary-label", on && "ring-2 ring-primary-label")}>
+              <span
+                className={cn(
+                  "relative rounded-12 ring-offset-2 ring-offset-primary-background transition-shadow group-focus-visible:ring-1 group-focus-visible:ring-primary-label",
+                  on && "ring-2 ring-primary-label",
+                )}
+              >
                 <Disc home={home} away={away} className="w-[72px]" />
                 {on && (
-                  <span aria-hidden className="absolute -right-2 -top-2 flex h-24 w-24 items-center justify-center rounded-full bg-button-primary text-button-label-primary shadow-sm">
+                  <span aria-hidden className="absolute -right-2 -top-2 flex h-24 w-24 items-center justify-center rounded-12 bg-button-primary text-button-label-primary shadow-sm">
                     <Check size={14} weight="bold" />
                   </span>
                 )}

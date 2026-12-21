@@ -6,7 +6,19 @@ import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/but
 import { FAUCET_ENABLED, requestFaucet } from "@/lib/faucet";
 
 /** "Get test funds": 100 test USD and a little SOL from the devnet faucet. */
-export function FaucetButton({ owner, onDone, variant = "secondary", size = "large", className }: { owner: string; onDone: () => void; variant?: ButtonVariant; size?: ButtonSize; className?: string }) {
+export function FaucetButton({
+  owner,
+  onDone,
+  variant = "secondary",
+  size = "large",
+  className,
+}: {
+  owner: string;
+  onDone: () => void;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+}) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
 

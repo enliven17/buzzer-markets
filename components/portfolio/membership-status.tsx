@@ -13,9 +13,7 @@ export function MembershipStatus({ expires, now }: { expires: number | null; now
         <h2 id="pass-title" className="body-semibold">
           [membership]
         </h2>
-        <p className="subhead text-secondary-label-aa">
-          {active ? `Active until ${date(expires)}` : expires ? `Ended ${date(expires)}` : "Watch only. A membership opens trading on every league."}
-        </p>
+        <p className="subhead text-secondary-label-aa">{active ? `Active until ${date(expires)}` : expires ? `Ended ${date(expires)}` : "Watch only. A membership opens trading on every league."}</p>
       </div>
       <Link href="/membership" className={buttonClass({ variant: active ? "secondary" : "primary", size: "small" })}>
         {active ? "Extend" : "Start"}

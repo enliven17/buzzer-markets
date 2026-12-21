@@ -1,78 +1,58 @@
 "use client";
 
-import { Broadcast, ChartLineUp, Lightning, ListChecks, Scales, Sparkle } from "@phosphor-icons/react";
-import Link from "next/link";
 import { useState } from "react";
 
-import { buttonClass } from "@/components/ui/button";
-import { Segmented } from "@/components/ui/segmented";
+import { SplitHeading } from "@/components/motion/split-heading";
+import { AuraCanvas } from "@/components/ui/aura-canvas";
 import { useBuzzerAccount } from "@/hooks/use-buzzer-account";
 import { usePassTerms } from "@/hooks/use-pass-terms";
-import { periodNoun } from "@/lib/pass";
+import { hasPass } from "@/lib/account";
 
-import { MembershipCta } from "./membership-cta";
-import { type Feature, PlanBackdrop, PlanCard } from "./plan-card";
+import { Benefits } from "./benefits";
+import { type BuyPhase, MembershipCta } from "./membership-cta";
+import { PassCard } from "./pass-card";
+import { PERIODS, PlanSelector } from "./plan-selector";
+import { SetupRail } from "./setup-rail";
 
-const PERIODS = [
-  { value: "1", label: "Monthly" },
-  { value: "3", label: "3 months" },
-  { value: "12", label: "Yearly" },
-] as const;
-type Periods = (typeof PERIODS)[number]["value"];
-
-const STARTER: Feature[] = [
-  { icon: Broadcast, title: "Live prices", body: "Every game on the board, moving with each play." },
-  { icon: Sparkle, title: "Why it moved", body: "A one-line read on every big swing." },
-  { icon: ChartLineUp, title: "Full charts", body: "Price history from tip-off to the final whistle." },
-];
-const MEMBER: Feature[] = [
-  { icon: Lightning, title: "Trade in milliseconds", body: "A session key signs for you. No wallet popups." },
-  { icon: Scales, title: "Up to 3x leverage", body: "Size up when you read the game early." },
-  { icon: ListChecks, title: "Every league", body: "Football, NBA, NFL and tennis, one pass." },
-];
-
-const money = (micro: bigint) => {
-  const v = Number(micro) / 1e6;
-  return `$${v % 1 === 0 ? v.toFixed(0) : v.toFixed(2)}`;
-};
-
+/** The pass on a calm stage, then plan, price, one CTA and three tiles. Setup shows only once a wallet is connected. */
 export function MembershipView() {
-  const [periods, setPeriods] = useState<Periods>("1");
+  const [periods, setPeriods] = useState(1);
+  const [phase, setPhase] = useState<BuyPhase>("idle");
+  const [celebrate, setCelebrate] = useState(0);
   const terms = usePassTerms();
   const { snap } = useBuzzerAccount();
-  const n = Number(periods);
-  const noun = terms ? periodNoun(terms.secs) : "month";
-  const span = n === 1 ? noun : noun === "month" && n === 12 ? "year" : `${n} ${noun}s`;
-  const price = terms === undefined ? "Reading price" : terms === null ? "Price unavailable" : `${money(terms.price * BigInt(n))} / ${span}`;
+  const days = terms ? Math.round(terms.secs / 86_400) : 30;
+  const unit = terms === undefined ? undefined : terms === null ? null : Number(terms.price) / 1e6;
+  const label = PERIODS.find((p) => p.n === periods)?.label ?? "Monthly";
+  const active = hasPass(snap);
+
+  const onPhase = (p: BuyPhase) => {
+    setPhase(p);
+    if (p === "done") setCelebrate((c) => c + 1);
+  };
 
   return (
-    <div className="flex flex-col gap-48">
-      <div className="flex max-w-[600px] flex-col gap-8">
-        <h1 className="super-title">One membership, every league</h1>
-        <p className="body text-secondary-label-aa">[buzzer] is free to watch. Our [membership] opens trading on every live game, with prices that move as the game is played.</p>
+    <section aria-labelledby="member-hero" className="mx-auto flex w-full max-w-[960px] flex-col items-center gap-40 pb-48 text-center sm:gap-48">
+      <SplitHeading as="h1" id="member-hero" trigger="reveal" text="One pass, every league" className="text-[clamp(32px,5vw,56px)] font-medium leading-[0.98] tracking-[-0.05em]" />
+      <div className="relative isolate w-full max-w-[560px] px-8 py-24 sm:py-40">
+        <AuraCanvas className="absolute inset-[-20%] -z-10 opacity-40 dark:opacity-25" speed={0.6} />
+        <PassCard
+          state={phase === "pending" ? "pending" : active ? "active" : "idle"}
+          owner={snap?.owner.toBase58()}
+          expires={snap?.passExpires}
+          period={label}
+          celebrate={celebrate}
+          periodSecs={terms?.secs}
+        />
       </div>
-      <div className="flex flex-col gap-24 md:flex-row md:gap-40">
-        <Segmented label="Billing period" value={periods} onChange={setPeriods} options={PERIODS} orientation="horizontal" className="md:hidden" />
-        <Segmented label="Billing period" value={periods} onChange={setPeriods} options={PERIODS} orientation="vertical" className="max-md:hidden" />
-        <div className="grid flex-1 grid-cols-1 gap-12 lg:grid-cols-[minmax(350px,1fr)_2fr]">
-          <PlanCard name="[starter]" description="Watch every game with live prices and the story behind each move." price="Free" lead="Get started with..." features={STARTER}>
-            <Link href="/live" className={buttonClass({ variant: "secondary", size: "large", className: "w-full" })}>
-              Watch live
-            </Link>
-          </PlanCard>
-          <PlanCard
-            name="[membership]"
-            description="Open positions on any game, settled by an AI oracle with on-chain evidence."
-            price={price}
-            lead="Everything in the free plan, and:"
-            features={MEMBER}
-            backdrop={<PlanBackdrop />}
-            className="lg:pl-[40%]"
-          >
-            <MembershipCta snap={snap} terms={terms ?? null} periods={n} />
-          </PlanCard>
+      <div className="flex w-full max-w-[420px] flex-col items-center gap-24">
+        <PlanSelector periods={periods} onChange={setPeriods} unit={unit} days={days} />
+        <div className="flex w-full flex-col gap-12">
+          <MembershipCta snap={snap} terms={terms ?? null} periods={periods} onPhase={onPhase} />
         </div>
+        {snap && <SetupRail snap={snap} />}
       </div>
-    </div>
+      <Benefits />
+    </section>
   );
 }

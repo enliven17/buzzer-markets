@@ -2,12 +2,11 @@
 
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { useState } from "react";
 
 import { FaucetButton } from "@/components/onboarding/faucet-button";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { TxLink } from "@/components/ui/tx-link";
 import { useBuzzerAccount } from "@/hooks/use-buzzer-account";
 import { useFeedback } from "@/hooks/use-feedback";
@@ -17,15 +16,14 @@ import type { PassTerms } from "@/lib/pass";
 import type { TxLink as TxLinkData } from "@/lib/trade";
 import { buyPass } from "@/lib/trade-lazy";
 
-const date = (t: number) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(new Date(t * 1000));
+export type BuyPhase = "idle" | "pending" | "done";
 
 /** "Start membership": connect, then buy `periods` of the pass from wallet test USD. */
-export function MembershipCta({ snap, terms, periods }: { snap: AccountSnapshot | null; terms: PassTerms | null; periods: number }) {
+export function MembershipCta({ snap, terms, periods, onPhase }: { snap: AccountSnapshot | null; terms: PassTerms | null; periods: number; onPhase?: (p: BuyPhase) => void }) {
   const mounted = useMounted();
   const { wallet, connected, reload } = useBuzzerAccount();
   const { setVisible } = useWalletModal();
   const { success } = useFeedback();
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; tx?: TxLinkData } | null>(null);
   const [done, setDone] = useState(false);
@@ -37,11 +35,16 @@ export function MembershipCta({ snap, terms, periods }: { snap: AccountSnapshot 
     if (!wallet || !snap || !terms) return;
     setBusy(true);
     setError(null);
+    onPhase?.("pending");
     const r = await buyPass({ wallet, snap, periods, price: terms.price });
     setBusy(false);
     await reload();
-    if (!r.ok) return setError({ text: r.error, tx: r.tx });
+    if (!r.ok) {
+      onPhase?.("idle");
+      return setError({ text: r.error, tx: r.tx });
+    }
     success();
+    onPhase?.("done");
     setDone(true);
   };
 
@@ -55,14 +58,12 @@ export function MembershipCta({ snap, terms, periods }: { snap: AccountSnapshot 
 
   return (
     <>
-      {snap?.passExpires && <p className="subhead text-secondary-label-aa">{active ? `Active until ${date(snap.passExpires)}. Buying adds to the end.` : `Ended ${date(snap.passExpires)}.`}</p>}
-      <Button size="large" className="w-full" onClick={buy} loading={busy} loadingLabel="Approve in your wallet" disabled={!snap || !terms || short}>
-        {short ? "Not enough test USD" : active ? "Extend membership" : "Start membership"}
-      </Button>
+      <motion.div whileTap={{ scale: 0.97 }} whileHover={{ scale: 1.01 }} transition={{ type: "spring", stiffness: 500, damping: 26 }}>
+        <Button size="large" className="w-full" onClick={buy} loading={busy} loadingLabel="Approve in wallet" disabled={!snap || !terms || short}>
+          {short ? "Need test USD" : active ? "Extend" : "Start membership"}
+        </Button>
+      </motion.div>
       {short && snap && <FaucetButton owner={snap.owner.toBase58()} onDone={() => void reload()} size="default" />}
-      <Link href="/live" className="subhead-semibold self-center rounded-full px-16 py-8 text-secondary-label-aa transition-colors hover:bg-shading">
-        Not now
-      </Link>
       <div aria-live="polite" className="flex flex-col gap-4">
         {error && (
           <p role="alert" className="footnote text-down-text">
@@ -71,20 +72,11 @@ export function MembershipCta({ snap, terms, periods }: { snap: AccountSnapshot 
         )}
         {error?.tx && <TxLink tx={error.tx} />}
       </div>
-      <Dialog open={done} onClose={() => setDone(false)} labelledBy="member-title">
-        <h2 id="member-title" className="super-title max-w-[322px] pb-8 pt-12">
-          You are a member
-        </h2>
-        <p className="body mb-20 max-w-sm text-secondary-label-aa">{snap?.passExpires ? `Your membership runs until ${date(snap.passExpires)}.` : "Your membership is active."}</p>
-        <div className="flex w-full flex-col gap-12">
-          <Button size="large" className="w-full" autoFocus onClick={() => router.push("/live")}>
-            Go to live
-          </Button>
-          <Button size="large" variant="secondary" className="w-full" onClick={() => setDone(false)}>
-            Done
-          </Button>
-        </div>
-      </Dialog>
+      {done && (
+        <Link href="/live" className="subhead-semibold self-center rounded-12 px-16 py-10 text-primary-label transition-colors hover:bg-shading">
+          Go live
+        </Link>
+      )}
     </>
   );
 }
