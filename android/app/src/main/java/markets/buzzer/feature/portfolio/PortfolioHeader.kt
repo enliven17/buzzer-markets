@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import markets.buzzer.ui.components.RollingText
+import markets.buzzer.ui.components.monotone
+import markets.buzzer.ui.components.rememberGlide
 import markets.buzzer.ui.components.Segmented
 import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.components.usd
@@ -65,26 +67,27 @@ fun ValueHeader(ui: PortfolioUi, now: Long) {
 @Composable
 fun Sparkline(values: List<Double>, modifier: Modifier = Modifier) {
     val c = Buzzer.colors
+    val glide = rememberGlide(values)
     Canvas(modifier) {
         val w = 1.5.dp.toPx()
-        if (values.size < 2) {
+        val f = glide.frame
+        if (f.size < 2) {
             drawLine(c.tertiaryLabel, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), w)
             return@Canvas
         }
-        val lo = values.min()
-        val span = (values.max() - lo).takeIf { it > 1e-9 } ?: 1.0
+        val lo = f.y.min()
+        val span = (f.y.max() - lo).takeIf { it > 1e-6f } ?: 1f
         val pad = 6.dp.toPx()
-        fun y(v: Double) = (pad + (size.height - pad * 2) * (1 - (v - lo) / span)).toFloat()
-        val dx = size.width / (values.size - 1)
-        val line = Path().apply { values.forEachIndexed { i, v -> if (i == 0) moveTo(0f, y(v)) else lineTo(i * dx, y(v)) } }
+        val ys = FloatArray(f.size) { pad + (size.height - pad * 2) * (1 - (f.y[it] - lo) / span) }
+        val line = Path().monotone(FloatArray(f.size) { f.x[it] * size.width }, ys)
         val area = Path().apply { addPath(line); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
         drawPath(area, Brush.verticalGradient(listOf(c.label.copy(alpha = 0.10f), c.label.copy(alpha = 0f))))
         drawPath(line, c.label, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
         // The end marker is a small squircle, not a dot (brand rule).
         val m = 8.dp.toPx()
         drawRoundRect(
-            if (values.last() >= values.first()) c.up else c.down,
-            Offset(size.width - m, y(values.last()) - m / 2), Size(m, m), CornerRadius(2.5.dp.toPx()),
+            if (f.y.last() >= f.y.first()) c.up else c.down,
+            Offset(size.width - m, ys.last() - m / 2), Size(m, m), CornerRadius(2.5.dp.toPx()),
         )
     }
 }
