@@ -76,11 +76,8 @@ function poissonPmf(k: number, l: number): number {
   return p;
 }
 
-/** Soccer: remaining goals ~ Poisson, P(home wins outright; a draw is NO). */
-function soccer(s: LiveState): number {
-  const rem = Math.min(1, Math.max(0, s.remaining));
+function soccerAt(s: LiveState, tilt: number, rem: number): number {
   const total = 2.7 * rem;
-  const tilt = invCdf(s.prior ?? 0.45) * 0.6; // shifts the goal split toward the stronger side
   let lh = (total / 2) * Math.exp(tilt);
   let la = (total / 2) * Math.exp(-tilt);
   lh *= Math.pow(0.7, s.redHome ?? 0) * Math.pow(1.25, s.redAway ?? 0);
@@ -91,6 +88,25 @@ function soccer(s: LiveState): number {
     for (let j = 0; j <= 10; j++) if (s.home + i > s.away + j) p += pi * poissonPmf(j, la);
   }
   return p;
+}
+
+/** Goal-split tilt that makes a 0-0 kickoff match the pre-game P(home wins). */
+function soccerTilt(prior: number): number {
+  const kickoff: LiveState = { sport: "soccer", home: 0, away: 0, remaining: 1 };
+  let lo = -2.5;
+  let hi = 2.5;
+  for (let k = 0; k < 30; k++) {
+    const mid = (lo + hi) / 2;
+    if (soccerAt(kickoff, mid, 1) < prior) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/** Soccer: remaining goals ~ Poisson, P(home wins outright; a draw is NO). */
+function soccer(s: LiveState): number {
+  const rem = Math.min(1, Math.max(0, s.remaining));
+  return soccerAt(s, soccerTilt(s.prior ?? 0.45), rem);
 }
 
 /** Tennis: P(win match) from sets and the current set, each set ~ q. */

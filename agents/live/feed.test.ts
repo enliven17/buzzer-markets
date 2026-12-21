@@ -46,3 +46,14 @@ test("soccer red cards and tennis sets", () => {
   })!;
   assert.deepEqual([t.live.home, t.live.away, t.live.gamesHome, t.live.setsToWin], [1, 0, 3, 2]);
 });
+
+test("odds prior removes the vig and the draw", () => {
+  const g = parseCompetition(epl, "4", {
+    id: "4",
+    status: { type: { state: "pre", completed: false } },
+    odds: [{ moneyline: { home: { close: { odds: "+105" } }, away: { close: { odds: "+250" } } }, drawOdds: { moneyLine: 275 } }],
+    competitors: [team("a", "home", "0"), team("b", "away", "0")],
+  })!;
+  assert.ok(g.live.prior! > 0.43 && g.live.prior! < 0.47);
+  assert.ok(Math.abs(fairProbability(g.live) - g.live.prior!) < 0.08);
+});

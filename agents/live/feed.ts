@@ -55,6 +55,12 @@ interface Comp {
   status: { clock?: number; displayClock?: string; period?: number; type: { state: "pre" | "in" | "post"; completed: boolean; shortDetail?: string } };
   format?: { regulation?: { periods?: number } };
   details?: { type?: { text?: string }; clock?: { displayValue?: string }; team?: { id: string }; redCard?: boolean; scoringPlay?: boolean; athletesInvolved?: { shortName?: string }[] }[];
+  odds?: {
+    moneyline?: { home?: { close?: { odds?: string } }; away?: { close?: { odds?: string } } };
+    drawOdds?: { moneyLine?: number };
+    homeTeamOdds?: { moneyLine?: number };
+    awayTeamOdds?: { moneyLine?: number };
+  }[];
   competitors: {
     id: string;
     homeAway: "home" | "away";
@@ -79,6 +85,20 @@ export function remainingFraction(sport: Sport, period: number, clock: number): 
   if (period > r.periods) return Math.max(0.002, clock / (r.len * r.periods)); // overtime
   const left = (r.periods - period) * r.len + clock;
   return Math.min(1, Math.max(0, left / (r.len * r.periods)));
+}
+
+/** American moneyline to implied probability. */
+const implied = (ml?: number) => (!ml || !Number.isFinite(ml) ? null : ml < 0 ? -ml / (-ml + 100) : 100 / (ml + 100));
+
+/** Pre-game P(home wins) from bookmaker moneylines, vig removed. Null without odds. */
+export function oddsPrior(c: Comp): number | null {
+  const o = c.odds?.[0];
+  if (!o) return null;
+  const h = implied(Number(o.moneyline?.home?.close?.odds ?? o.homeTeamOdds?.moneyLine));
+  const a = implied(Number(o.moneyline?.away?.close?.odds ?? o.awayTeamOdds?.moneyLine));
+  const d = implied(o.drawOdds?.moneyLine) ?? 0;
+  if (h === null || a === null) return null;
+  return h / (h + a + d);
 }
 
 function clockLabel(sport: Sport, c: Comp): string {
@@ -114,6 +134,8 @@ export function parseCompetition(league: League, eventId: string, c: Comp): Game
     away: away.score,
     remaining: remainingFraction(sport, c.status.period ?? 1, c.status.clock ?? 0),
   };
+  const prior = oddsPrior(c);
+  if (prior !== null) live.prior = prior;
   if (c.status.type.state === "pre") live.remaining = 1;
   if (c.status.type.state === "post") live.remaining = 0;
   if (sport === "soccer") {
