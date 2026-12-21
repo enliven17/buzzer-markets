@@ -1,0 +1,84 @@
+// Live oracle tick: game stats -> fair price -> `reanchor` inside the rollup.
+// Called in a short loop while games are in play. Pure chain + feed logic;
+// persistence (game snapshots, price ticks) is the caller's job.
+
+import type { Keypair } from "@solana/web3.js";
+import { ix } from "../../lib/buzzer";
+import { cdf } from "../../lib/buzzer/math";
+import { erConnection, fetchMarket, sendIxs } from "../../lib/buzzer/server";
+import { Game, LEAGUES, feedWinProbability, scoreboard } from "./feed";
+import { fairProbability, targetZ } from "./model";
+
+export interface TickMarket {
+  chainId: number;
+  league: string;
+  eventId: string;
+}
+
+export interface TickResult {
+  chainId: number;
+  game?: Game;
+  fair?: number;
+  from?: number;
+  to?: number;
+  halted?: boolean;
+  skipped?: string;
+}
+
+/** Smallest move worth a transaction, in probability points. */
+const MIN_MOVE = 0.004;
+/** Re-send even without a move so the price never sits stale for long. */
+const HEARTBEAT_SECS = 60;
+
+export async function gamesFor(markets: TickMarket[]): Promise<Map<string, Game>> {
+  const leagues = [...new Set(markets.map((m) => m.league))];
+  const boards = await Promise.all(
+    leagues.map((l) => {
+      const lg = LEAGUES.find((x) => x.league === l);
+      return lg ? scoreboard(lg).catch(() => [] as Game[]) : Promise.resolve([] as Game[]);
+    }),
+  );
+  return new Map(boards.flat().map((g) => [g.key, g]));
+}
+
+export async function tickMarkets(oracle: Keypair, markets: TickMarket[], now = Math.floor(Date.now() / 1000)): Promise<TickResult[]> {
+  const games = await gamesFor(markets);
+  const er = erConnection();
+  const out: TickResult[] = [];
+  for (const m of markets) {
+    const game = games.get(`${m.league}:${m.eventId}`);
+    if (!game) {
+      out.push({ chainId: m.chainId, skipped: "game not on scoreboard" });
+      continue;
+    }
+    try {
+      const live = await fetchMarket(BigInt(m.chainId), undefined, er);
+      if (!live?.delegated || live.account.state !== 0 || now >= Number(live.account.close_time)) {
+        out.push({ chainId: m.chainId, game, skipped: "not tradable" });
+        continue;
+      }
+      const from = cdf(live.account.z);
+      const halt = game.state === "post";
+      if (game.state === "pre" && !halt) {
+        out.push({ chainId: m.chainId, game, from, skipped: "pre-game" });
+        continue;
+      }
+      const feedP = game.state === "in" ? await feedWinProbability(game) : undefined;
+      const fair = fairProbability({ ...game.live, feedHomeWin: feedP });
+      // At the final whistle the model is ~0/1: pin the price to it.
+      const z = targetZ(fair, from, halt ? 1 : 0.7);
+      const to = cdf(z);
+      const stale = now - Number(live.account.live_ts) > HEARTBEAT_SECS;
+      if (!halt && Math.abs(to - from) < MIN_MOVE && !stale) {
+        out.push({ chainId: m.chainId, game, fair, from, skipped: "no move" });
+        continue;
+      }
+      const seq = BigInt(Math.max(now, Number(live.account.live_seq) + 1));
+      await sendIxs(er, oracle, [ix.reanchor({ oracle: oracle.publicKey, marketId: BigInt(m.chainId), z, seq, halt })], { er: true });
+      out.push({ chainId: m.chainId, game, fair, from, to, halted: halt });
+    } catch (e) {
+      out.push({ chainId: m.chainId, game, skipped: String(e).slice(0, 160) });
+    }
+  }
+  return out;
+}

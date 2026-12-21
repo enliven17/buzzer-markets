@@ -1,0 +1,48 @@
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { parseCompetition, remainingFraction, LEAGUES } from "./feed";
+import { fairProbability } from "./model";
+
+const nba = LEAGUES.find((l) => l.league === "nba")!;
+const epl = LEAGUES.find((l) => l.league === "eng.1")!;
+const atp = LEAGUES.find((l) => l.league === "atp")!;
+const team = (id: string, ha: "home" | "away", score: string) => ({ id, homeAway: ha, score, team: { id, displayName: `T${id}`, abbreviation: `T${id}` } });
+
+test("remainingFraction per sport", () => {
+  assert.equal(remainingFraction("basketball", 1, 720), 1);
+  assert.equal(remainingFraction("basketball", 4, 0), 0);
+  assert.ok(Math.abs(remainingFraction("basketball", 3, 360) - 0.375) < 1e-9);
+  assert.equal(remainingFraction("soccer", 2, 2700), 0.5);
+});
+
+test("parses an in-play NBA game into a live state", () => {
+  const g = parseCompetition(nba, "1", {
+    id: "1",
+    date: "2026-12-21T00:00Z",
+    status: { clock: 300, displayClock: "5:00", period: 4, type: { state: "in", completed: false } },
+    competitors: [team("a", "home", "100"), team("b", "away", "90")],
+  })!;
+  assert.equal(g.clock, "Q4 5:00");
+  assert.equal(g.live.home - g.live.away, 10);
+  assert.ok(fairProbability(g.live) > 0.9);
+});
+
+test("soccer red cards and tennis sets", () => {
+  const s = parseCompetition(epl, "2", {
+    id: "2",
+    status: { clock: 3000, displayClock: "50'", period: 2, type: { state: "in", completed: false } },
+    details: [{ redCard: true, team: { id: "a" } }],
+    competitors: [team("a", "home", "1"), team("b", "away", "1")],
+  })!;
+  assert.equal(s.live.redHome, 1);
+  const t = parseCompetition(atp, "3", {
+    id: "3",
+    status: { period: 2, type: { state: "in", completed: false } },
+    format: { regulation: { periods: 3 } },
+    competitors: [
+      { id: "p1", homeAway: "home", linescores: [{ value: 6, winner: true }, { value: 3 }], athlete: { displayName: "P1" } },
+      { id: "p2", homeAway: "away", linescores: [{ value: 4, winner: false }, { value: 2 }], athlete: { displayName: "P2" } },
+    ],
+  })!;
+  assert.deepEqual([t.live.home, t.live.away, t.live.gamesHome, t.live.setsToWin], [1, 0, 3, 2]);
+});
