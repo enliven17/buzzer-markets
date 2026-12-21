@@ -1,10 +1,11 @@
+import { LOCKUP } from "@/brand/mark";
 import { type CSSProperties, type Ref, useId } from "react";
 
 import type { Team } from "@/lib/games";
 import { cn } from "@/lib/utils";
 
 // A photographed compact disc (public/discs, one colour cast per NBA palette) with print on the hub ring:
-// the wordmark, the matchup and both crests. Photo and print turn together around the disc centre (.disc-rotor);
+// the matchup over the top, the [buzzer] lockup under it, and both crests. Photo and print turn together around the disc centre (.disc-rotor);
 // only the specular sheen stays still above, so the light streaks slide across the surface as it spins.
 // Without teams it is a greyscale disc for monochrome chrome. Styles live in app/motion.css (.disc*).
 
@@ -50,7 +51,7 @@ export interface DiscProps {
 export function Disc({ home, away, className, spinning = false, rotorRef, sizes = "120px", priority = false, style }: DiscProps) {
   const id = useId();
   const tex = discTexture(home, away);
-  const print = home && away ? `[buzzer]  ${away.abbr} v ${home.abbr}  live market` : "[buzzer]  live market";
+  const print = home && away ? `${away.abbr}  v  ${home.abbr}  nba` : "trade every play";
   return (
     <div className={cn("disc", className)} style={style} aria-hidden>
       <div className="disc-body">
@@ -76,6 +77,10 @@ export function Disc({ home, away, className, spinning = false, rotorRef, sizes 
                 {print}
               </textPath>
             </text>
+            {/* [buzzer] lockup printed on the bottom of the ring, upright when the disc is at rest. */}
+            <svg x={100 - (5.6 * LOCKUP.w) / LOCKUP.h / 2} y={141 - 2.8} height="5.6" width={(5.6 * LOCKUP.w) / LOCKUP.h} viewBox={`0 0 ${LOCKUP.w} ${LOCKUP.h}`} className="disc-print-mark">
+              <path d={LOCKUP.small} fill="#fff" />
+            </svg>
             {/* Crests printed on the data surface, midway between ring and rim at 9 and 3. */}
             {home?.logo && <image href={home.logo} x="15" y="88" width="24" height="24" className="disc-print-logo" />}
             {away?.logo && <image href={away.logo} x="161" y="88" width="24" height="24" className="disc-print-logo" />}

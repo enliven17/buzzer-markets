@@ -62,7 +62,8 @@
 }
 /* Print is unreadable on small discs: keep the ring and crests, drop the text. */
 @container (max-width: 120px) {
-  .disc-print text {
+  .disc-print text,
+  .disc-print-mark {
     display: none;
   }
 }
