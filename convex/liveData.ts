@@ -18,6 +18,7 @@ export const targets = internalQuery({
         chainId: m.chainId as number,
         league: m.resolution.league as string,
         eventId: m.resolution.eventId as string,
+        replay: m.resolution.replay as { start: number; duration: number } | undefined,
         question: m.question,
       }));
   },
@@ -49,6 +50,14 @@ export const recordGame = internalMutation({
       const m = await ctx.db.get(marketId);
       await ctx.db.insert("ticks", { marketId, t: nowSec(), p: priceYes, v: m?.volume ?? 0 });
     }
+  },
+});
+
+export const openReplays = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const open = await ctx.db.query("markets").withIndex("by_status", (q) => q.eq("status", "open")).collect();
+    return open.filter((m) => m.resolution?.replay).length;
   },
 });
 

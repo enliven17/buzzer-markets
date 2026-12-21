@@ -49,7 +49,7 @@ export const run = internalAction({
         if (!targets.length) break;
         const results = await tickMarkets(
           oracle,
-          targets.map((t) => ({ chainId: t.chainId, league: t.league, eventId: t.eventId })),
+          targets.map((t) => ({ chainId: t.chainId, league: t.league, eventId: t.eventId, replay: t.replay })),
         );
         ticks++;
         for (const r of results) {

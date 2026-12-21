@@ -33,7 +33,8 @@ export const run = internalAction({
       const affordable = Number(start.house_free / (subsidy + lend));
 
       const { keys } = await ctx.runQuery(internal.markets.keysAndCounts, {});
-      const plan = await liveCandidates(new Set(keys), Math.min(maxNew, affordable));
+      const openReplays = await ctx.runQuery(internal.liveData.openReplays, {});
+      const plan = await liveCandidates(new Set(keys), Math.min(maxNew, affordable), openReplays);
 
       for (const c of plan) {
         const cfg = await fetchConfig(conn);

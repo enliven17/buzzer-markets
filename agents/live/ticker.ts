@@ -8,11 +8,14 @@ import { cdf } from "../../lib/buzzer/math";
 import { erConnection, fetchMarket, sendIxs } from "../../lib/buzzer/server";
 import { Game, LEAGUES, feedWinProbability, scoreboard } from "./feed";
 import { fairProbability, targetZ } from "./model";
+import { replayData, replayGameAt } from "./replay";
 
 export interface TickMarket {
   chainId: number;
   league: string;
   eventId: string;
+  /** Set for replays: the game plays back from `start` over `duration` seconds. */
+  replay?: { start: number; duration: number };
 }
 
 export interface TickResult {
@@ -30,23 +33,32 @@ const MIN_MOVE = 0.004;
 /** Re-send even without a move so the price never sits stale for long. */
 const HEARTBEAT_SECS = 60;
 
-export async function gamesFor(markets: TickMarket[]): Promise<Map<string, Game>> {
-  const leagues = [...new Set(markets.map((m) => m.league))];
+const gameKey = (m: TickMarket) => (m.replay ? `replay:${m.league}:${m.eventId}:${m.replay.start}` : `${m.league}:${m.eventId}`);
+
+export async function gamesFor(markets: TickMarket[], now: number): Promise<Map<string, Game>> {
+  const out = new Map<string, Game>();
+  for (const m of markets.filter((x) => x.replay)) {
+    const lg = LEAGUES.find((x) => x.league === m.league);
+    const data = lg ? await replayData(lg, m.eventId).catch(() => null) : null;
+    if (data) out.set(gameKey(m), { ...replayGameAt(data.base, data.timeline, m.replay!.start, now, m.replay!.duration), key: gameKey(m) });
+  }
+  const leagues = [...new Set(markets.filter((x) => !x.replay).map((m) => m.league))];
   const boards = await Promise.all(
     leagues.map((l) => {
       const lg = LEAGUES.find((x) => x.league === l);
       return lg ? scoreboard(lg).catch(() => [] as Game[]) : Promise.resolve([] as Game[]);
     }),
   );
-  return new Map(boards.flat().map((g) => [g.key, g]));
+  for (const g of boards.flat()) out.set(g.key, g);
+  return out;
 }
 
 export async function tickMarkets(oracle: Keypair, markets: TickMarket[], now = Math.floor(Date.now() / 1000)): Promise<TickResult[]> {
-  const games = await gamesFor(markets);
+  const games = await gamesFor(markets, now);
   const er = erConnection();
   const out: TickResult[] = [];
   for (const m of markets) {
-    const game = games.get(`${m.league}:${m.eventId}`);
+    const game = games.get(gameKey(m));
     if (!game) {
       out.push({ chainId: m.chainId, skipped: "game not on scoreboard" });
       continue;
@@ -63,7 +75,7 @@ export async function tickMarkets(oracle: Keypair, markets: TickMarket[], now = 
         out.push({ chainId: m.chainId, game, from, skipped: "pre-game" });
         continue;
       }
-      const feedP = game.state === "in" ? await feedWinProbability(game) : undefined;
+      const feedP = m.replay ? game.live.feedHomeWin : game.state === "in" ? await feedWinProbability(game) : undefined;
       const fair = fairProbability({ ...game.live, feedHomeWin: feedP });
       // At the final whistle the model is ~0/1: pin the price to it.
       const z = targetZ(fair, from, halt ? 1 : 0.7);

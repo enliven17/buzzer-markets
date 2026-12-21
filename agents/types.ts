@@ -7,7 +7,7 @@ export const CATEGORY_INDEX: Record<Category, number> = {
 /** How a market settles. Everything except `council` is deterministic. */
 export type ResolutionSpec =
   | { kind: "price"; coin: string; symbol: string; op: "above" | "below"; threshold: number; at: number }
-  | { kind: "espn"; sport: string; league: string; eventId: string; teamId: string; teamName: string }
+  | { kind: "espn"; sport: string; league: string; eventId: string; teamId: string; teamName: string; replay?: { start: number; duration: number } }
   | { kind: "polymarket"; id: string; slug: string; yesIndex: number }
   | { kind: "github_stars"; repo: string; threshold: number; at: number }
   | { kind: "council"; criteria: string; sources: string[] };

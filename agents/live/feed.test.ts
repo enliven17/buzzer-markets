@@ -57,3 +57,16 @@ test("odds prior removes the vig and the draw", () => {
   assert.ok(g.live.prior! > 0.43 && g.live.prior! < 0.47);
   assert.ok(Math.abs(fairProbability(g.live) - g.live.prior!) < 0.08);
 });
+
+test("replay plays the timeline back in order and ends final", async () => {
+  const { replayGameAt } = await import("./replay");
+  const nba2 = LEAGUES.find((l) => l.league === "nba")!;
+  const base = parseCompetition(nba2, "9", { id: "9", status: { type: { state: "post", completed: true } }, competitors: [team("a", "home", "0"), team("b", "away", "0")] })!;
+  const tl = Array.from({ length: 100 }, (_, i) => ({ homeScore: i, awayScore: 0, period: 1 + Math.floor(i / 25), clock: "1:00", p: 0.5 + i / 220 }));
+  assert.equal(replayGameAt(base, tl, 1000, 900, 100).state, "pre");
+  const mid = replayGameAt(base, tl, 1000, 1050, 100);
+  assert.equal(mid.state, "in");
+  assert.equal(mid.home.score, 50);
+  assert.ok(Math.abs(mid.live.remaining - 0.5) < 1e-9 && mid.live.feedHomeWin! > 0.7);
+  assert.equal(replayGameAt(base, tl, 1000, 1101, 100).state, "post");
+});

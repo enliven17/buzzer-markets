@@ -4,6 +4,7 @@
 import type { Candidate, ResolutionSpec } from "../types";
 import { Game, LEAGUES, feedWinProbability, scoreboard } from "./feed";
 import { fairProbability } from "./model";
+import { replayCandidate, replaySources } from "./replay";
 
 const HOUR = 3600;
 /** Generous game length so trading never closes before the final whistle; `halt` ends it earlier. */
@@ -56,9 +57,15 @@ export function candidateFor(g: Game, now: number, feedP?: number): Candidate | 
   };
 }
 
-/** Live games first, then the soonest kickoffs. */
-export async function liveCandidates(existing: Set<string>, max: number, now = Math.floor(Date.now() / 1000)): Promise<Candidate[]> {
-  const games = (await liveGames())
+/** Live games first, then the soonest kickoffs. With nothing in play, replays keep the board moving. */
+export async function liveCandidates(
+  existing: Set<string>,
+  max: number,
+  openReplays: number,
+  now = Math.floor(Date.now() / 1000),
+): Promise<Candidate[]> {
+  const all = await liveGames();
+  const games = all
     .filter((g) => !existing.has(`espn:${g.key}`))
     .sort((a, b) => (a.state === "in" ? 0 : 1) - (b.state === "in" ? 0 : 1) || a.start - b.start);
   const out: Candidate[] = [];
@@ -66,6 +73,12 @@ export async function liveCandidates(existing: Set<string>, max: number, now = M
     if (out.length >= max) break;
     const c = candidateFor(g, now, g.state === "in" ? await feedWinProbability(g) : undefined);
     if (c) out.push(c);
+  }
+  const wantReplays = all.some((g) => g.state === "in") ? 0 : Math.max(0, 2 - openReplays);
+  if (wantReplays > 0 && out.length < max) {
+    const sources = (await replaySources()).filter((r) => ![...existing].some((k) => k.startsWith(`replay:${r.base.key}:`)));
+    // Starts a minute out so the market is created and delegated before the first play.
+    for (const r of sources.slice(0, Math.min(wantReplays, max - out.length))) out.push(replayCandidate(r, now + 60));
   }
   return out;
 }
