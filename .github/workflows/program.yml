@@ -14,16 +14,14 @@ jobs:
         run: |
           sh -c "$(curl -sSfL https://release.anza.xyz/v4.5.1/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
-      - name: Devnet sbpf features
-        run: solana feature status -u devnet --display-all | grep -iE "sbpf|sbf" || true
-      - name: Build
-        working-directory: program
+      - name: Install cargo-build-sbf
         run: |
-          for arch in v0 v1 v2 v3; do
-            cargo build-sbf --arch $arch --manifest-path programs/buzzer/Cargo.toml --sbf-out-dir target/$arch || echo "$arch failed"
-          done
-          ls -la target/v*/buzzer.so || true
+          ls "$HOME/.local/share/solana/install/active_release/bin"
+          command -v cargo-build-sbf || cargo install --locked cargo-build-sbf || cargo install --locked --git https://github.com/anza-xyz/agave --tag v4.5.1 cargo-build-sbf
+      - name: Build (devnet only deploys SBPF v3 since SIMD-0500)
+        working-directory: program
+        run: cargo build-sbf --arch v3 --manifest-path programs/buzzer/Cargo.toml --sbf-out-dir target/deploy
       - uses: actions/upload-artifact@v4
         with:
           name: buzzer-so
-          path: program/target/v*/buzzer.so
+          path: program/target/deploy/buzzer.so
