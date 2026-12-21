@@ -29,7 +29,8 @@ import markets.buzzer.ui.theme.Buzzer
 @Composable
 fun ScoreStrip(games: List<Pair<String, Game>>, onOpen: (String) -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(games, key = { it.second.key }) { (id, g) -> GameTile(g) { onOpen(id) } }
+        // A game with two markets (regulation and added time) shows one tile; duplicate keys crash LazyRow.
+        items(games.distinctBy { it.second.key }, key = { it.second.key }) { (id, g) -> GameTile(g) { onOpen(id) } }
     }
 }
 
