@@ -38,10 +38,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontFamily
 import markets.buzzer.ui.components.RollingText
 import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.components.VinylDisc
-import markets.buzzer.ui.components.shortAddress
 import markets.buzzer.ui.theme.Buzzer
 import markets.buzzer.ui.theme.LocalMotion
 
@@ -134,15 +135,20 @@ private fun Front(owner: String, price: Double?, period: String) {
         Record(0.06)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Embossed("[buzzer]", Buzzer.type.largeTitle)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                if (price != null) RollingText(String.format(java.util.Locale.US, "$%.2f", price), price, Buzzer.type.display, color = Ink)
-                Txt(" / $period", Buzzer.type.subhead, Modifier.padding(bottom = 8.dp), color = InkSoft)
-                Spacer(Modifier.weight(1f))
-                if (connected(owner)) Txt(shortAddress(owner), Buzzer.type.footnote, Modifier.padding(bottom = 8.dp), color = InkSoft)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // Price and period share a row only with each other; the address gets its own row, so they never collide.
+                Row(verticalAlignment = Alignment.Bottom) {
+                    if (price != null) RollingText(String.format(java.util.Locale.US, "$%.2f", price), price, Buzzer.type.display.copy(fontSize = 48.sp), color = Ink)
+                    Txt(" / $period", Buzzer.type.subhead, Modifier.weight(1f, fill = false).padding(bottom = 6.dp), color = InkSoft, maxLines = 1)
+                }
+                if (connected(owner)) Txt(frontAddress(owner), Buzzer.type.footnote.copy(fontFamily = FontFamily.Monospace, letterSpacing = 1.sp), color = InkSoft, maxLines = 1)
             }
         }
     }
 }
+
+/** "7bLh 4rQe": first and last four, as two mono groups. */
+internal fun frontAddress(a: String) = if (a.length <= 8) a else "${a.take(4)} ${a.takeLast(4)}"
 
 /** Wordmark pressed into the card: a light edge above, a dark edge below. */
 @Composable

@@ -8,7 +8,7 @@ import markets.buzzer.data.api.Game
 import markets.buzzer.data.api.Team
 import markets.buzzer.feature.live.sportKey
 
-private const val ESPN_NBA = "https://a.espncdn.com/i/teamlogos/nba/500"
+internal const val ESPN_NBA = "https://a.espncdn.com/i/teamlogos/nba/500"
 
 /** Fallback hero pairing when no NBA market is open: Lakers at Celtics, ESPN logos and team colours. */
 val MOCK_NBA: Pair<Team, Team> =
