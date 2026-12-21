@@ -1,0 +1,89 @@
+{
+  "name": "buzzer",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "workspaces": [
+    "program",
+    "vendor/picomatch",
+    "vendor/bigint-buffer",
+    "vendor/stream-json-compat"
+  ],
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint .",
+    "test:security": "tsx --test scripts/security.test.mjs scripts/por.test.mts",
+    "test": "tsx --test agents/live/*.test.ts"
+  },
+  "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "@noble/curves": "^1.9.7",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/wallet-adapter-base": "^0.9.28",
+    "@solana/wallet-adapter-phantom": "^0.9.30",
+    "@solana/wallet-adapter-react": "^0.15.40",
+    "@solana/wallet-adapter-react-ui": "^0.9.40",
+    "@solana/wallet-adapter-solflare": "^0.6.34",
+    "@solana/web3.js": "^1.99.0",
+    "bs58": "^6.0.0",
+    "buffer": "^6.0.3",
+    "clsx": "^2.1.1",
+    "convex": "^1.50.0",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.27",
+    "lightweight-charts": "^5.3.0",
+    "motion": "^14.14.0",
+    "next": "16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^2.6.1",
+    "@phosphor-icons/react": "^2.1.10"
+  },
+  "overrides": {
+    "@solflare-wallet/sdk": {
+      "uuid": "^11.1.1"
+    },
+    "@solana/buffer-layout-utils": {
+      "bigint-buffer": "1.1.5-buzzer.1"
+    },
+    "jayson": {
+      "stream-json": "3.9.0-buzzer.1",
+      "uuid": "^11.1.1"
+    },
+    "anymatch": {
+      "picomatch": "4.0.7-buzzer.1"
+    },
+    "fdir": {
+      "picomatch": "4.0.7-buzzer.1"
+    },
+    "jest-util": {
+      "picomatch": "4.0.7-buzzer.1"
+    },
+    "micromatch": {
+      "picomatch": "4.0.7-buzzer.1"
+    },
+    "readdirp": {
+      "picomatch": "4.0.7-buzzer.1"
+    },
+    "tinyglobby": {
+      "picomatch": "4.0.7-buzzer.1"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.6.2",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.4.6",
+    "postcss": "^8.5.33",
+    "tailwindcss": "^3.4.19",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
