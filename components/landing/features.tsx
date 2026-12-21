@@ -4,7 +4,13 @@ import { Disc } from "@/components/ui/disc";
 import { LiveDot } from "@/components/ui/live-dot";
 import type { Team } from "@/lib/games";
 
-const t = (abbr: string, color: string): Team => ({ id: abbr, name: abbr, abbr, color, score: 0 });
+const t = (abbr: string, color: string): Team => ({
+  id: abbr,
+  name: abbr,
+  abbr,
+  color,
+  score: 0,
+});
 
 function Media({ children }: { children: ReactNode }) {
   return <div className="flex aspect-square flex-col items-center justify-center gap-12 overflow-hidden rounded-20 bg-shading p-24">{children}</div>;
@@ -21,7 +27,7 @@ const FEATURES = [
           <span className="footnote tabular text-secondary-label-aa">Q3 4:12</span>
         </span>
         <span className="display">64%</span>
-        <span className="footnote-semibold tabular rounded-full bg-up-tint px-8 py-4 text-up-text">+5.0</span>
+        <span className="footnote-semibold tabular rounded-12 bg-up-tint px-8 py-4 text-up-text">+5.0</span>
       </>
     ),
   },
@@ -30,7 +36,7 @@ const FEATURES = [
     body: "A session key signs inside the rollup, so there are no wallet popups between you and the next play.",
     media: (
       <>
-        <span className="body-semibold inline-flex h-54 items-center rounded-full bg-button-primary px-24 text-button-label-primary shadow-lg">Buy Yes · $20</span>
+        <span className="body-semibold inline-flex h-54 items-center rounded-12 bg-button-primary px-24 text-button-label-primary shadow-lg">Buy Yes · $20</span>
         <span className="footnote text-secondary-label-aa">Signed by your session key</span>
       </>
     ),

@@ -25,7 +25,8 @@ export function FeaturedGame({ item }: { item: BoardItem }) {
   const points = market ? [...market.history.filter((p) => p.t >= game.start - 600), { t: (market.history.at(-1)?.t ?? game.start) + 1, p: price, v: 0 }] : [];
   const href = `/market/${game.marketId}`;
   const replay = game.replay || (market ? isReplayMarket(market) : false);
-  const tap = "body-semibold tabular flex h-54 flex-1 items-center justify-center rounded-full transition-[opacity,transform] hover:opacity-80 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-background-dark";
+  const tap =
+    "body-semibold tabular flex h-54 flex-1 items-center justify-center rounded-12 transition-[opacity,transform] hover:opacity-80 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-background-dark";
 
   return (
     <section aria-label="Featured game" className="flex flex-col gap-20 rounded-32 bg-secondary-background-dark p-20 sm:p-24">
