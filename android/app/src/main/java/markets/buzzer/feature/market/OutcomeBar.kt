@@ -47,6 +47,26 @@ internal fun outcomeNames(m: Market, g: Game?): Pair<String, String> {
 }
 
 /**
+ * Null while the market takes orders; otherwise the result row text. Resolved: "Final, Green Bay Packers won" (the score
+ * decides when the game is in, else the market outcome). Game over or market closed but not yet resolved: "Settling".
+ */
+internal fun closedStatus(m: Market, g: Game?): String? {
+    if (m.state == "open" && g?.state != "post") return null
+    if (m.state != "resolved") return "Settling"
+    val winner = g?.takeIf { it.state == "post" }?.let { game ->
+        when {
+            game.away.score > game.home.score -> game.away
+            game.home.score > game.away.score -> game.home
+            else -> null
+        }
+    }
+    val name = winner?.name?.ifBlank { winner.abbr }
+        ?: if (g?.state == "post") return "Final, draw"
+        else outcomeNames(m, g).let { (yes, no) -> if (m.outcome == "yes") yes else no }
+    return "Final, $name won"
+}
+
+/**
  * The outcome selector, a solid surface edge to edge above the navigation bar: two price tiles (tapping one picks the
  * side and opens the order sheet), amount segments, and the buy button with what it pays. Dark in both themes.
  */
@@ -55,10 +75,16 @@ fun OutcomeBar(m: Market, g: Game?, order: OrderUi, enabled: Boolean, onSide: (S
     val c = Buzzer.colors
     val (yesName, noName) = outcomeNames(m, g)
     val side = if (order.side == "yes") "Yes" else "No"
+    val closed = closedStatus(m, g)
     Column(
         Modifier.fillMaxWidth().background(Surface).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // A finished game takes no orders: the bar shows the result instead of the selector.
+        if (closed != null) {
+            Txt(closed, Buzzer.type.bodyMedium, Modifier.padding(vertical = 14.dp), maxLines = 1)
+            return@Column
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutcomeTile("Yes", yesName, m.yesPrice, c.upText, order.side == "yes", enabled, Modifier.weight(1f)) { onSide("yes") }
             OutcomeTile("No", noName, 1 - m.yesPrice, c.downText, order.side == "no", enabled, Modifier.weight(1f)) { onSide("no") }

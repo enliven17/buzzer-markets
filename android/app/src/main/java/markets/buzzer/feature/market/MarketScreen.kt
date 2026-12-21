@@ -134,7 +134,8 @@ fun MarketScreen(route: MarketRoute, back: () -> Unit, open: (String) -> Unit = 
     }
 
     val m = market
-    if (sheet && m != null) OrderSheet(m, order, balance, vm, onBuy = { if (setupUi.ready) vm.buy(sender) else { sheet = false; member = true } }, onDismiss = { sheet = false })
+    // Also guards the side preselected from a Live card: a closed market never opens the order sheet.
+    if (sheet && m != null && closedStatus(m, game) == null) OrderSheet(m, order, balance, vm, onBuy = { if (setupUi.ready) vm.buy(sender) else { sheet = false; member = true } }, onDismiss = { sheet = false })
     if (member && m != null) {
         MembershipSheet(
             order = PendingOrder(vm.label(m, game)) { with(app.trader) { submit(vm.request()) } },

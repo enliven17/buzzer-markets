@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import markets.buzzer.feature.market.closedStatus
 import markets.buzzer.ui.components.Chip
 import markets.buzzer.ui.components.LiveTag
 import markets.buzzer.ui.components.priceFlash
@@ -84,7 +85,8 @@ fun MarketCard(card: FeedCard, modifier: Modifier = Modifier, onOpen: (side: Str
                 Txt(delta(m.change24h), t.footnoteMedium, color = if (m.change24h >= 0) c.upText else c.downText)
             }
         }
-        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Finished games offer no buy chips; the card itself still opens the market.
+        if (closedStatus(m, g) == null) Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("Yes ${cents(p)}", c.upTint, c.upText, onClick = { onOpen("yes") })
             Chip("No ${cents(1 - p)}", c.downTint, c.downText, onClick = { onOpen("no") })
         }

@@ -7,6 +7,7 @@ import markets.buzzer.data.api.Market
 import markets.buzzer.data.api.Team
 import markets.buzzer.data.api.espnEventId
 import markets.buzzer.data.api.parseSummary
+import markets.buzzer.feature.market.closedStatus
 import markets.buzzer.feature.market.outcomeNames
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -35,5 +36,18 @@ class MarketSectionsTest {
         assertEquals("Kocaelispor" to "TRAB or draw", outcomeNames(m, Game("k", "1", sport = "soccer", home = trab, away = koc)))
         assertEquals("Kocaelispor" to "Trabzonspor", outcomeNames(m, Game("k", "1", sport = "basketball", home = trab, away = koc)))
         assertEquals("Yes" to "No", outcomeNames(Market("2", "Will it rain?"), null))
+    }
+
+    @Test fun `closed markets show a result instead of the buy bar`() {
+        val mia = Team("Miami Dolphins", "MIA", score = 7.0)
+        val gb = Team("Green Bay Packers", "GB", score = 28.0)
+        val q = "Will Green Bay Packers beat Miami Dolphins?"
+        fun game(state: String, away: Team = mia, home: Team = gb) = Game("k", "6", sport = "football", state = state, away = away, home = home)
+        assertEquals(null, closedStatus(Market("6", q), game("in")))
+        assertEquals("Settling", closedStatus(Market("6", q), game("post")))
+        assertEquals("Settling", closedStatus(Market("6", q, state = "closed"), game("in")))
+        assertEquals("Final, Green Bay Packers won", closedStatus(Market("6", q, state = "resolved", outcome = "yes"), game("post")))
+        assertEquals("Final, draw", closedStatus(Market("6", q, state = "resolved", outcome = "no"), game("post", home = gb.copy(score = 7.0))))
+        assertEquals("Final, Miami Dolphins won", closedStatus(Market("6", q, state = "resolved", outcome = "no"), game("in")))
     }
 }
