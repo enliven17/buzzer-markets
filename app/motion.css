@@ -1,0 +1,827 @@
+/* Motion layer: disc, grain, cursor, splash, route transitions, landing illustrations, footer.
+   Transform and opacity only in anything that loops. */
+
+/* ── Disc ─────────────────────────────────────────────────────────────── */
+.disc {
+  position: relative;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  container-type: inline-size;
+  border-radius: 9999px;
+}
+.disc-body {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 3cqw 8cqw -3cqw rgb(0 0 0 / 0.35),
+    inset 0 0 0 0.5cqw rgb(0 0 0 / 0.55);
+}
+.disc-rotor {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  will-change: transform;
+}
+.disc-spin {
+  animation: disc-spin 9s linear infinite;
+}
+@keyframes disc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.disc-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  user-select: none;
+}
+.disc-mono {
+  filter: grayscale(1) contrast(1.05);
+}
+.disc-print {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.disc-print-text {
+  font-family: var(--font-plex), ui-monospace, monospace;
+  font-size: 4.4px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: pre;
+}
+.disc-print-logo {
+  filter: drop-shadow(0 0.4px 0.8px rgb(0 0 0 / 0.35));
+}
+/* Print is unreadable on small discs: keep the ring and crests, drop the text. */
+@container (max-width: 120px) {
+  .disc-print text {
+    display: none;
+  }
+}
+/* Still light over the turning photo: the streaks slide as the disc spins. */
+.disc-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  background:
+    conic-gradient(from calc(300deg + var(--sheen, 0deg)), transparent 0 18deg, rgb(255 255 255 / 0.6) 40deg, transparent 72deg 178deg, rgb(255 255 255 / 0.4) 214deg, transparent 250deg),
+    radial-gradient(circle at 30% 22%, rgb(255 255 255 / 0.22), transparent 45%);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 10%, #000 11%);
+  mask-image: radial-gradient(circle, transparent 0 10%, #000 11%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .disc-spin {
+    animation: none;
+  }
+}
+
+/* ── Grain ────────────────────────────────────────────────────────────── */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 0.9s steps(4) infinite;
+}
+[data-theme="dark"] .grain {
+  opacity: 0.07;
+}
+@keyframes grain {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-3%, 2%);
+  }
+  50% {
+    transform: translate(2%, -3%);
+  }
+  75% {
+    transform: translate(-2%, -1%);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .grain {
+    animation: none;
+    inset: 0;
+  }
+}
+
+/* ── Cursor (fine pointers only, mounted by components/motion/cursor.tsx). Squircle, never a dot or a ring. ── */
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  pointer-events: none;
+  mix-blend-mode: difference;
+}
+.cursor-ring {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 3px;
+  background: #fff;
+  color: #000;
+  transition:
+    border-radius 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s;
+}
+.cursor[data-state="link"] .cursor-ring {
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 12px;
+}
+.cursor[data-state="label"] {
+  mix-blend-mode: normal;
+}
+.cursor[data-state="label"] .cursor-ring {
+  width: 84px;
+  height: 56px;
+  margin: -28px 0 0 -42px;
+  border-radius: 16px;
+  background: var(--color-primary-label);
+  color: var(--color-primary-background);
+}
+.cursor-text {
+  font:
+    500 13px/1 var(--font-inter),
+    sans-serif;
+  letter-spacing: -0.02em;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.cursor[data-state="label"] .cursor-text {
+  opacity: 1;
+  transition-delay: 0.1s;
+}
+/* Over plain content it hides: the follower only appears as a shape over links, discs and CTAs. */
+.cursor[data-state="dot"] .cursor-ring,
+.cursor[data-hidden] .cursor-ring {
+  opacity: 0;
+}
+
+/* ── Splash (first visit per session, see components/landing/splash.tsx) ── */
+.splash {
+  display: none;
+}
+html[data-splash] .splash {
+  display: flex;
+}
+html[data-splash] body {
+  overflow: hidden;
+}
+html[data-splash] [data-splash-target] {
+  opacity: 0;
+}
+
+/* ── Route transitions (React <ViewTransition>) ───────────────────────── */
+::view-transition-old(.page-out) {
+  animation: 200ms cubic-bezier(0.4, 0, 1, 1) both vt-out;
+}
+/* The new page starts while the old one is still leaving, so there is no blank frame between them. */
+::view-transition-new(.page-in) {
+  animation: 340ms cubic-bezier(0.22, 1, 0.36, 1) 30ms both vt-in;
+}
+::view-transition-group(.morph) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: vt-blur;
+}
+/* The curtain: a dark band wipes up across the page between the landing and the app. */
+::view-transition-new(.curtain) {
+  animation: 420ms cubic-bezier(0.76, 0, 0.24, 1) both vt-wipe;
+}
+::view-transition-old(.curtain) {
+  animation: 420ms cubic-bezier(0.76, 0, 0.24, 1) both vt-out;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.99);
+    filter: blur(2px);
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(3px);
+  }
+}
+@keyframes vt-blur {
+  40% {
+    filter: blur(2px);
+  }
+}
+@keyframes vt-wipe {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ── Landing illustrations: play only while visible ([data-play]) ─────── */
+.illo * {
+  animation-play-state: paused;
+}
+.illo[data-play] * {
+  animation-play-state: running;
+}
+.illo-tap {
+  animation: illo-tap 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.illo-toast {
+  animation: illo-toast 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.illo-swap-a {
+  animation: illo-swap-a 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.illo-swap-b {
+  animation: illo-swap-b 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.illo-sheen {
+  animation: illo-sheen 2.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.illo-check {
+  animation: illo-check 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+}
+.illo-float {
+  animation: illo-float 3s ease-in-out infinite;
+}
+.illo-bar {
+  transform-origin: bottom;
+  animation: illo-bar 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
+}
+@keyframes illo-tap {
+  0%,
+  30% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(0.92);
+  }
+  48%,
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes illo-toast {
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  50%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes illo-swap-a {
+  0%,
+  42% {
+    opacity: 1;
+    transform: none;
+  }
+  50%,
+  92% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes illo-swap-b {
+  0%,
+  42% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  50%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes illo-sheen {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  60%,
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+@keyframes illo-check {
+  0%,
+  8% {
+    opacity: 0.25;
+    transform: scale(0.9);
+  }
+  18%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0.25;
+    transform: scale(0.9);
+  }
+}
+@keyframes illo-float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes illo-bar {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .illo * {
+    animation: none !important;
+  }
+}
+
+/* ── Footer wordmark: the lockup in ink shows through a spot that follows the cursor, a soft band sweeps when idle ── */
+@property --spot {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+.mark-wrap {
+  --x: 50%;
+  --y: 50%;
+  transition: --spot 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mark-wrap:hover {
+  --spot: 240px;
+}
+.mark-spot {
+  color: var(--color-primary-label);
+  -webkit-mask-image: radial-gradient(circle var(--spot) at var(--x) var(--y), #000 30%, transparent 100%), linear-gradient(100deg, transparent 35%, rgb(0 0 0 / 0.35) 50%, transparent 65%);
+  mask-image: radial-gradient(circle var(--spot) at var(--x) var(--y), #000 30%, transparent 100%), linear-gradient(100deg, transparent 35%, rgb(0 0 0 / 0.35) 50%, transparent 65%);
+  -webkit-mask-size:
+    100% 100%,
+    250% 100%;
+  mask-size:
+    100% 100%,
+    250% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: mark-sweep 5s ease-in-out infinite;
+  animation-play-state: paused;
+}
+.mark-wrap[data-play] .mark-spot {
+  animation-play-state: running;
+}
+@keyframes mark-sweep {
+  from {
+    -webkit-mask-position:
+      0 0,
+      150% 0;
+    mask-position:
+      0 0,
+      150% 0;
+  }
+  to {
+    -webkit-mask-position:
+      0 0,
+      -50% 0;
+    mask-position:
+      0 0,
+      -50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mark-spot {
+    animation: none;
+  }
+}
+
+/* ── Phone mockup (port of the portfolio Phone3D) ─────────────────────── */
+.p3 {
+  position: relative;
+  width: min(290px, 64vw);
+  aspect-ratio: 390 / 812;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.p3-slab,
+.p3-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 17% / 8%;
+}
+.p3-slab {
+  background: linear-gradient(135deg, #3a3a3c, #121213 45%, #2b2b2d);
+}
+/* Titanium edge: a brushed grey band, a bright inner chamfer, then the black bezel. */
+.p3-face {
+  padding: 3.4%;
+  background: linear-gradient(140deg, #8a8a8e, #3a3a3d 18%, #1b1b1d 40%, #0c0c0d 66%, #5e5e62 92%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.32),
+    inset 0 0 0 3px #0a0a0a,
+    0 50px 90px -40px rgb(0 0 0 / 0.55);
+}
+.p3-screen {
+  position: relative;
+  height: 100%;
+  border-radius: 13.8% / 6.5%;
+  overflow: hidden;
+  background: #0b0b0b;
+  color: #f5f5f5;
+  box-shadow: 0 0 0 2px #000;
+}
+.p3-island {
+  position: absolute;
+  top: 2.3%;
+  left: 50%;
+  width: 31%;
+  height: 3.6%;
+  translate: -50% 0;
+  border-radius: 9px;
+  background: #000;
+  z-index: 3;
+}
+.p3-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(118deg, rgb(255 255 255 / 0.12) 0%, rgb(255 255 255 / 0.03) 28%, transparent 29%, transparent 100%);
+}
+.p3-btn {
+  position: absolute;
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #1c1c1e, #6a6a6e 60%, #2a2a2c);
+  left: -3px;
+}
+.p3-btn.a {
+  top: 15%;
+  height: 3.4%;
+}
+.p3-btn.b {
+  top: 22%;
+  height: 7%;
+}
+.p3-btn.c {
+  top: 31%;
+  height: 7%;
+}
+.p3-btn.r {
+  left: auto;
+  right: -3px;
+  top: 25%;
+  height: 11%;
+}
+.p3-contact {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -5%;
+  height: 6%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.35), transparent);
+  filter: blur(6px);
+  z-index: -1;
+}
+@media (max-width: 767px) {
+  .p3 {
+    width: min(220px, 58vw);
+  }
+}
+
+/* ── Logo (components/ui/logo.tsx): [buzzer] collapses to [b], the b's record label turns ── */
+.logo {
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.logo-uzzer,
+.logo-right {
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease;
+}
+.logo[data-collapsed] .logo-uzzer {
+  opacity: 0;
+  transform: translateX(-60px);
+}
+.logo[data-collapsed] .logo-right {
+  transform: translateX(var(--shift));
+}
+.logo-spin,
+a:hover .logo-label,
+a:focus-visible .logo-label {
+  animation: disc-spin 2.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-spin,
+  a:hover .logo-label {
+    animation: none;
+  }
+}
+
+/* ── Membership bento scenes (components/membership/benefit-scenes.tsx), run under .illo[data-play] ── */
+.bx-finger {
+  animation: bx-finger 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.bx-press {
+  animation: bx-press 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.bx-fill {
+  animation: bx-fill 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes bx-finger {
+  0% {
+    transform: translate(60px, 50px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  32% {
+    transform: translate(0, 0) scale(1);
+  }
+  38% {
+    transform: scale(0.8);
+  }
+  44% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes bx-press {
+  0%,
+  34% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(0.94);
+  }
+  44%,
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes bx-fill {
+  0%,
+  44% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  52%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.bx-draw {
+  stroke-dasharray: 1;
+  animation: bx-draw 4.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes bx-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  45%,
+  90% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.bx-type {
+  width: 0;
+  animation: bx-type 4.4s steps(13, end) infinite;
+}
+@keyframes bx-type {
+  0%,
+  40% {
+    width: 0;
+  }
+  70%,
+  92% {
+    width: 13ch;
+  }
+  100% {
+    width: 0;
+  }
+}
+.bx-stop {
+  animation: bx-stop 5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes bx-stop {
+  0% {
+    transform: rotate(0);
+  }
+  45%,
+  100% {
+    transform: rotate(900deg);
+  }
+}
+.bx-stop .disc-spin {
+  animation: none;
+}
+.bx-final {
+  animation: bx-final 5s ease infinite;
+}
+@keyframes bx-final {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  50%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.bx-roll {
+  animation: bx-roll 5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes bx-roll {
+  0%,
+  52% {
+    transform: translateY(0);
+  }
+  62%,
+  92% {
+    transform: translateY(-26px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+.bx-seg {
+  animation: bx-seg 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes bx-seg {
+  0%,
+  25% {
+    transform: translateX(0);
+  }
+  33%,
+  58% {
+    transform: translateX(100%);
+  }
+  66%,
+  92% {
+    transform: translateX(200%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+.bx-grow {
+  animation: bx-grow 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes bx-grow {
+  0%,
+  25% {
+    transform: scaleX(0.33);
+  }
+  33%,
+  58% {
+    transform: scaleX(0.66);
+  }
+  66%,
+  92% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0.33);
+  }
+}
+.bx-stream {
+  animation: bx-stream 6s linear infinite;
+}
+@keyframes bx-stream {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-128px);
+  }
+}
+.bx-prompt {
+  animation: bx-prompt 6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes bx-prompt {
+  0%,
+  4% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  10%,
+  26% {
+    opacity: 1;
+    transform: none;
+  }
+  34%,
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bx-type {
+    width: auto;
+  }
+  .bx-finger,
+  .bx-prompt,
+  .bx-fill {
+    opacity: 0;
+  }
+}
+
+/* ── Hero discs ── */
+.disc-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, transparent 30%, rgb(255 255 255 / 0.22) 33%, transparent 37%);
+  mix-blend-mode: screen;
+  animation: disc-ripple 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes disc-ripple {
+  from {
+    opacity: 1;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.32);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .disc-ripple {
+    animation: none;
+  }
+  .disc-ripple {
+    opacity: 0;
+  }
+}
