@@ -19,6 +19,7 @@ data class SetupUi(
     val step: Step? = null,
     val busy: Busy? = null,
     val error: String? = null,
+    val periods: Int = 1,
 )
 
 enum class Busy { Setup, Faucet, Restore }
@@ -30,8 +31,18 @@ class SetupViewModel(private val app: AppContainer, private val owner: String) :
     val ui: StateFlow<SetupUi> = combine(local, app.accounts.readiness) { l, r -> l.copy(readiness = r) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SetupUi())
 
-    fun start(sender: ActivityResultSender) = launch(Busy.Setup) {
-        app.accounts.runSetup(sender, owner) { s -> local.update { it.copy(step = s) } }
+    fun setPeriods(p: Int) = local.update { it.copy(periods = p) }
+
+    fun start(sender: ActivityResultSender) {
+        // Hold the paywall open while buying, so the activation plays before the app opens.
+        if (app.accounts.readiness.value?.hasPass != true) app.paywallHold.value = true
+        launch(Busy.Setup) {
+            app.accounts.runSetup(sender, owner, local.value.periods) { s -> local.update { it.copy(step = s) } }
+        }
+    }
+
+    fun enter() {
+        app.paywallHold.value = false
     }
 
     fun faucet() = launch(Busy.Faucet) { app.accounts.faucet(owner) }
@@ -44,6 +55,8 @@ class SetupViewModel(private val app: AppContainer, private val owner: String) :
         viewModelScope.launch {
             val err = runCatching { block() }.exceptionOrNull()
             local.update { it.copy(busy = null, step = null, error = err?.message?.let(::friendly)) }
+            // A failed purchase must not trap the user on the paywall once a pass exists.
+            if (err != null && app.accounts.readiness.value?.hasPass != true) app.paywallHold.value = false
         }
     }
 
@@ -54,10 +67,7 @@ class SetupViewModel(private val app: AppContainer, private val owner: String) :
     }
 }
 
-fun priceText(r: Readiness?): String {
-    val price = r?.chain?.passPrice ?: return "Price set on chain"
-    val secs = r.chain.passSecs ?: 0
-    val days = secs / 86_400
-    val period = if (days in 27..32 || days == 0L) "month" else "$days days"
-    return String.format(java.util.Locale.US, "$%.2f / %s", price, period)
+fun periodLabel(periods: Int, passSecs: Long?): String {
+    val days = (passSecs ?: 2_592_000) / 86_400
+    return if (days in 27..32) (if (periods == 1) "month" else "$periods months") else "${days * periods} days"
 }

@@ -52,12 +52,12 @@ fun PageText(title: String, body: String) {
 
 /** 220dp app tile with a disc inside, as on the welcome page. */
 @Composable
-fun HeroTile() {
+fun HeroTile(discModifier: Modifier = Modifier) {
     val c = Buzzer.colors
     Box(
         Modifier.size(220.dp).clip(RoundedCornerShape(50.dp)).background(Brush.verticalGradient(listOf(c.amuletTop, c.amuletBottom))),
         contentAlignment = Alignment.Center,
-    ) { PlainDisc(150.dp) }
+    ) { PlainDisc(150.dp, discModifier) }
 }
 
 /** A demo market that drifts like a live game. */
@@ -109,7 +109,7 @@ private fun SportDisc(label: String, on: Boolean, onClick: () -> Unit) {
                 Modifier
                     .border(2.dp, if (on) c.label else c.background, CircleShape)
                     .padding(4.dp),
-            ) { PlainDisc(96.dp) }
+            ) { PlainDisc(96.dp, spin = on) }
             if (on) CheckBadge(Modifier.align(Alignment.TopEnd))
         }
         Spacer(Modifier.height(8.dp))

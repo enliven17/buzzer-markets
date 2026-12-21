@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.remember
+import markets.buzzer.ui.components.DiscRefresh
+import markets.buzzer.ui.components.staggerIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -31,7 +34,6 @@ import markets.buzzer.LocalSender
 import markets.buzzer.feature.live.FinishSetupCard
 import markets.buzzer.ui.components.Chip
 import markets.buzzer.ui.components.ErrorLine
-import markets.buzzer.ui.components.GhostButton
 import markets.buzzer.ui.components.Header
 import markets.buzzer.ui.components.PlainDisc
 import markets.buzzer.ui.components.PrimaryButton
@@ -54,8 +56,9 @@ fun PortfolioScreen(owner: String, openMarket: (String, String?) -> Unit, browse
     val c = Buzzer.colors
     val t = Buzzer.type
 
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding()) {
-        item { Header("[portfolio]") { GhostButton("Refresh", { vm.refresh() }) } }
+    val seen = remember { mutableSetOf<Any>() }
+    DiscRefresh(ui.refreshing, { vm.refresh() }, Modifier.statusBarsPadding()) { LazyColumn(Modifier.fillMaxSize()) {
+        item { Header("[portfolio]") }
         item {
             Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Txt("Trading balance", t.subhead, color = c.secondaryLabel)
@@ -73,8 +76,9 @@ fun PortfolioScreen(owner: String, openMarket: (String, String?) -> Unit, browse
         when {
             ui.loading -> item { Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { Spinner() } }
             ui.holdings.isEmpty() -> item { EmptyState(browse) }
-            else -> items(ui.holdings, key = { it.key }) { h ->
+            else -> itemsIndexed(ui.holdings, key = { _, it -> it.key }) { i, h ->
                 HoldingRow(
+                    modifier = Modifier.staggerIn(h.key, i, seen),
                     h = h,
                     busy = ui.busy == h.key,
                     enabled = ui.busy == null,
@@ -83,17 +87,17 @@ fun PortfolioScreen(owner: String, openMarket: (String, String?) -> Unit, browse
                 )
             }
         }
-    }
+    } }
 }
 
 @Composable
-private fun HoldingRow(h: Holding, busy: Boolean, enabled: Boolean, onOpen: () -> Unit, onAction: () -> Unit) {
+private fun HoldingRow(modifier: Modifier, h: Holding, busy: Boolean, enabled: Boolean, onOpen: () -> Unit, onAction: () -> Unit) {
     val c = Buzzer.colors
     val t = Buzzer.type
     val p = h.position
     val side = p.side.replaceFirstChar(Char::uppercase)
     Row(
-        Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.shading)
+        modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.shading)
             .pressable(onClick = onOpen).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

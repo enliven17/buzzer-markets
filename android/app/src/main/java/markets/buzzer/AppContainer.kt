@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import markets.buzzer.data.AccountRepo
 import markets.buzzer.data.MarketsRepo
 import markets.buzzer.data.api.BuzzerApi
@@ -29,4 +30,10 @@ class AppContainer(context: Context) {
     val trader = Trader(api, rpc, wallet)
     val accounts = AccountRepo(api, ChainReader(rpc), trader)
     val markets = MarketsRepo(api, scope)
+
+    // The intro plays once per process.
+    var introPlayed = false
+
+    // Keeps the paywall on screen after purchase so the activation can play out.
+    val paywallHold = MutableStateFlow(false)
 }

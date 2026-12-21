@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.remember
+import markets.buzzer.ui.components.DiscRefresh
+import markets.buzzer.ui.components.staggerIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,8 +40,10 @@ fun LiveScreen(owner: String, openMarket: (String, String?) -> Unit) {
     val app = LocalApp.current
     val vm = viewModel { LiveViewModel(app) }
     val ui by vm.ui.collectAsStateWithLifecycle()
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding()) {
-        item { Header("[buzzer]") }
+    val refreshing by vm.refreshing.collectAsStateWithLifecycle()
+    val seen = remember { mutableSetOf<Any>() }
+    DiscRefresh(refreshing, vm::refresh, Modifier.statusBarsPadding()) { LazyColumn(Modifier.fillMaxSize()) {
+        item { Header("[buzzer]", hero = true) }
         if (ui.games.isNotEmpty()) item { ScoreStrip(ui.games) { openMarket(it, null) } }
         item { FinishSetupCard(owner) }
         when {
@@ -49,10 +54,12 @@ fun LiveScreen(owner: String, openMarket: (String, String?) -> Unit) {
             }
             else -> ui.sections.forEach { section ->
                 item(key = "h-${section.title}") { SectionLabel(section.title, Modifier.padding(top = 12.dp)) }
-                items(section.cards, key = { it.market.id }) { card -> MarketCard(card) { side -> openMarket(card.market.id, side) } }
+                itemsIndexed(section.cards, key = { _, it -> it.market.id }) { i, card ->
+                    MarketCard(card, Modifier.staggerIn(card.market.id, i, seen)) { side -> openMarket(card.market.id, side) }
+                }
             }
         }
-    }
+    } }
 }
 
 /** Shown until the setup chain is complete, for example when delegation was skipped. */

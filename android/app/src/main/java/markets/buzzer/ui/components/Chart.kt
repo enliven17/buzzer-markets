@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -25,13 +24,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import markets.buzzer.ui.theme.Buzzer
+import markets.buzzer.ui.theme.LocalMotion
 
 /** Area chart: 1.5dp primary line over a 5% fill, dashed 50% baseline, pinging last point. No grid. */
 @Composable
 fun AreaChart(values: List<Double>, modifier: Modifier = Modifier, fill: Boolean = true) {
     val c = Buzzer.colors
+    val reduced = LocalMotion.current.reduced
     val ping = rememberInfiniteTransition(label = "ping")
-    val pulse by ping.animateFloat(0f, 1f, infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart), label = "pulse")
+    val pulse = ping.animateFloat(0f, 1f, infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart), label = "pulse")
     Canvas(modifier) {
         if (values.size < 2) return@Canvas
         val lo = (values.min() - 0.02).coerceAtLeast(0.0)
@@ -53,7 +54,11 @@ fun AreaChart(values: List<Double>, modifier: Modifier = Modifier, fill: Boolean
         }
         drawPath(line, c.label, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         val last = Offset(size.width, y(values.last()))
-        drawCircle(c.label.copy(alpha = 0.25f * (1 - pulse)), radius = 3.dp.toPx() + 8.dp.toPx() * pulse, center = last)
+        // Read in the draw phase so the ping never recomposes the chart.
+        if (!reduced) {
+            val p = pulse.value
+            drawCircle(c.label.copy(alpha = 0.25f * (1 - p)), radius = 3.dp.toPx() + 8.dp.toPx() * p, center = last)
+        }
         drawCircle(c.label, radius = 3.dp.toPx(), center = last)
     }
 }
@@ -62,9 +67,10 @@ fun AreaChart(values: List<Double>, modifier: Modifier = Modifier, fill: Boolean
 @Composable
 fun LiveDot(modifier: Modifier = Modifier, color: Color = Buzzer.colors.down) {
     val t = rememberInfiniteTransition(label = "live")
-    val p by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "p")
+    val p = t.animateFloat(0f, 1f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "p")
+    val reduced = LocalMotion.current.reduced
     Box(modifier.size(12.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(6.dp).graphicsLayer { scaleX = 1 + p; scaleY = 1 + p; alpha = 1 - p }.background(color, CircleShape))
+        if (!reduced) Box(Modifier.size(6.dp).graphicsLayer { scaleX = 1 + p.value; scaleY = 1 + p.value; alpha = 1 - p.value }.background(color, CircleShape))
         Box(Modifier.size(6.dp).background(color, CircleShape))
     }
 }

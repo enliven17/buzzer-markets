@@ -41,6 +41,7 @@ data class PortfolioUi(
     val realizedPnl: Double = 0.0,
     val holdings: List<Holding> = emptyList(),
     val busy: String? = null,
+    val refreshing: Boolean = false,
     val error: String? = null,
 )
 
@@ -63,10 +64,11 @@ class PortfolioViewModel(private val app: AppContainer, private val owner: Strin
     }
 
     fun refresh() = viewModelScope.launch {
+        local.update { it.copy(refreshing = true) }
         runCatching { app.accounts.refresh(owner) }
             .onSuccess { r -> loadMarkets(r.account.positions.map { it.marketId }) }
             .onFailure { e -> local.update { it.copy(error = e.message) } }
-        local.update { it.copy(loading = false) }
+        local.update { it.copy(loading = false, refreshing = false) }
     }
 
     fun close(sender: ActivityResultSender, h: Holding) =

@@ -4,6 +4,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,17 +32,21 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import markets.buzzer.ui.brand.BrandWordmark
 import markets.buzzer.ui.theme.Buzzer
 
-/** Header row: bracket wordmark on the left, optional actions on the right. */
+/** Header row: bracket wordmark on the left, optional actions on the right. [hero] adds the shared intro disc. */
 @Composable
-fun Header(title: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+fun Header(title: String, modifier: Modifier = Modifier, hero: Boolean = false, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
         modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Txt(title, Buzzer.type.superTitle)
+        if (hero) PlainDisc(36.dp, Modifier.shared("hero-disc", root = true))
+        if (title == "[buzzer]") BrandWordmark(26.dp, Modifier.shared("wordmark", bounds = true, root = true))
+        else Txt(title, Buzzer.type.superTitle)
+        Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }
@@ -81,18 +93,22 @@ fun CheckBadge(modifier: Modifier = Modifier, fill: Color = Buzzer.colors.label,
     }
 }
 
-/** Shading-pill segmented control. */
+/** Shading-pill segmented control; the selected pill slides on a spring. */
 @Composable
 fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier, tint: (T) -> Color? = { null }) {
     val c = Buzzer.colors
-    Row(modifier.clip(CircleShape).background(c.shading).padding(4.dp)) {
-        options.forEach { o ->
-            val on = o == selected
-            val bg = if (on) tint(o) ?: c.background else Color.Transparent
-            Box(
-                Modifier.weight(1f).height(40.dp).clip(CircleShape).background(bg).pressable { onSelect(o) },
-                contentAlignment = Alignment.Center,
-            ) { Txt(label(o), Buzzer.type.subheadMedium, color = if (on) c.label else c.secondaryLabel) }
+    val index = options.indexOf(selected).coerceAtLeast(0)
+    val pos = animateFloatAsState(index.toFloat(), spring(stiffness = 500f, dampingRatio = 0.8f), label = "seg")
+    val fill by animateColorAsState(tint(selected) ?: c.background, spring(stiffness = 500f), label = "segFill")
+    BoxWithConstraints(modifier.clip(CircleShape).background(c.shading).padding(4.dp)) {
+        val w = maxWidth / options.size
+        Box(Modifier.width(w).height(40.dp).graphicsLayer { translationX = pos.value * w.toPx() }.clip(CircleShape).background(fill))
+        Row {
+            options.forEach { o ->
+                Box(Modifier.weight(1f).height(40.dp).clip(CircleShape).pressable { onSelect(o) }, contentAlignment = Alignment.Center) {
+                    Txt(label(o), Buzzer.type.subheadMedium, color = if (o == selected) c.label else c.secondaryLabel)
+                }
+            }
         }
     }
 }

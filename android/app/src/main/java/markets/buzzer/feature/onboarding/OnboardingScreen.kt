@@ -1,6 +1,12 @@
 package markets.buzzer.feature.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import markets.buzzer.ui.components.shared
+import markets.buzzer.ui.theme.LocalMotion
+import kotlin.math.abs
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,7 +51,25 @@ fun OnboardingScreen(resume: Boolean) {
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Header("[buzzer]")
+        val reduced = LocalMotion.current.reduced
+        val initial = remember { pager.currentPage }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
+            // Parallax: the visual drifts slower than the page and the copy fades with distance. Read in graphicsLayer only.
+            val offset = { if (reduced) 0f else (pager.currentPage - page) + pager.currentPageOffsetFraction }
+            val visual = Modifier.graphicsLayer {
+                val o = offset()
+                translationX = o * size.width * 0.45f
+                val k = 1 - abs(o).coerceAtMost(1f)
+                alpha = k
+                scaleX = 0.86f + 0.14f * k
+                scaleY = scaleX
+            }
+            val copy = Modifier.graphicsLayer {
+                val o = offset()
+                translationX = o * size.width * 0.15f
+                alpha = 1 - abs(o).coerceAtMost(1f)
+            }
+            val hero = if (page == initial) Modifier.shared("hero-disc", root = true) else Modifier
             Column(
                 Modifier.fillMaxSize().padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -53,20 +77,20 @@ fun OnboardingScreen(resume: Boolean) {
             ) {
                 when (page) {
                     0 -> {
-                        HeroTile()
-                        PageText("A sharper way to watch the game", "[buzzer] runs a market on every live game. Call the outcome while it is still being decided.")
+                        Box(visual) { HeroTile(hero) }
+                        Box(copy) { PageText("A sharper way to watch the game", "[buzzer] runs a market on every live game. Call the outcome while it is still being decided.") }
                     }
                     1 -> {
-                        MovingPriceDemo()
-                        PageText("Prices move with the game", "Every basket, goal and break of serve moves the price. Buy Yes or No at any moment and sell before the whistle.")
+                        Box(visual) { MovingPriceDemo() }
+                        Box(copy) { PageText("Prices move with the game", "Every basket, goal and break of serve moves the price. Buy Yes or No at any moment and sell before the whistle.") }
                     }
                     2 -> {
-                        PageText("Pick your sports", "We put these games first in your feed.")
-                        SportPicker(state.sports, vm::toggle)
+                        Box(copy) { PageText("Pick your sports", "We put these games first in your feed.") }
+                        Box(visual) { SportPicker(state.sports, vm::toggle) }
                     }
                     else -> {
-                        PlainDisc(150.dp)
-                        PageText("Connect your wallet", "Trades are signed in your Solana wallet on devnet. Your keys never leave it.")
+                        Box(visual) { PlainDisc(150.dp, hero) }
+                        Box(copy) { PageText("Connect your wallet", "Trades are signed in your Solana wallet on devnet. Your keys never leave it.") }
                     }
                 }
             }

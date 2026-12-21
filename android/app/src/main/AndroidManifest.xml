@@ -18,7 +18,8 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Buzzer">
+        android:enableOnBackInvokedCallback="true"
+        android:theme="@style/Theme.Buzzer.Starting">
         <activity
             android:name=".MainActivity"
             android:exported="true"

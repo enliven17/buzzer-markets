@@ -47,9 +47,11 @@ class MarketViewModel(private val app: AppContainer, private val owner: String, 
             runCatching { app.markets.market(id) }.onSuccess { emit(it) }
             delay(3_000)
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        // Start from the list copy so the shared disc and price have a target on the first frame.
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), app.markets.markets.value?.find { it.id == id })
 
-    val game: StateFlow<Game?> = app.markets.games.map { it?.get(id) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val game: StateFlow<Game?> = app.markets.games.map { it?.get(id) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), app.markets.games.value?.get(id))
 
     val balance: StateFlow<Double?> = app.accounts.readiness.map { it?.account?.balance }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

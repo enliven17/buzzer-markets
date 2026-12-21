@@ -20,10 +20,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import kotlinx.coroutines.delay
 import markets.buzzer.ui.theme.Buzzer
+import markets.buzzer.ui.theme.LocalMotion
 
 /** Per-digit roll, .4s with a .03s stagger, direction follows the value. */
 @Composable
 fun RollingText(text: String, value: Double, style: TextStyle, modifier: Modifier = Modifier, color: Color = Buzzer.colors.label) {
+    if (LocalMotion.current.reduced) return Txt(text, style, modifier, color = color)
     var last by remember { mutableStateOf(value) }
     val up = value >= last
     LaunchedEffect(value) { last = value }

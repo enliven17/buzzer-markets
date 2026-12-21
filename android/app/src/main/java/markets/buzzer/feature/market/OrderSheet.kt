@@ -1,5 +1,7 @@
 package markets.buzzer.feature.market
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,7 +55,10 @@ fun OrderSheet(market: Market, order: OrderUi, balance: Double?, vm: MarketViewM
         val p = if (yes) market.yesPrice else 1 - market.yesPrice
         val maxLev = floor(order.quote?.maxLeverage ?: 3.0).toInt().coerceIn(1, 3)
         val short = balance != null && order.margin > balance
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.8f, stiffness = 400f)).navigationBarsPadding().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Txt(market.question, t.bodyMedium, maxLines = 2)
             Segmented(
                 options = listOf("yes", "no"),

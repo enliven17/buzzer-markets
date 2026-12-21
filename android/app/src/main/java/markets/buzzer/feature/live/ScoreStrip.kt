@@ -47,7 +47,7 @@ private fun GameTile(g: Game, onClick: () -> Unit) {
                 "post" -> "Final"
                 else -> clockTime(g.start)
             }
-            Txt("${g.leagueName} · $status", Buzzer.type.footnote, Modifier.weight(1f, fill = false), color = c.secondaryLabel, maxLines = 1)
+            Txt(if (g.key.startsWith("replay:")) status else "${g.leagueName} · $status", Buzzer.type.footnote, Modifier.weight(1f, fill = false), color = c.secondaryLabel, maxLines = 1)
             if (g.key.startsWith("replay:")) ReplayChip()
         }
         TeamLine(g.away, g.state != "pre")

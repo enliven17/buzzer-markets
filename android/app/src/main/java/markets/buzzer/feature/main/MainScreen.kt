@@ -1,6 +1,20 @@
 package markets.buzzer.feature.main
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.IntOffset
+import markets.buzzer.ui.components.LocalNavScope
+import markets.buzzer.ui.theme.LocalMotion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,11 +64,22 @@ fun MainScreen(owner: String) {
     val dest = entry?.destination
     val openMarket = { id: String, side: String? -> nav.navigate(MarketRoute(id, side)) }
     Column(Modifier.fillMaxSize()) {
-        NavHost(nav, startDestination = LiveRoute, modifier = Modifier.weight(1f)) {
-            composable<LiveRoute> { LiveScreen(owner, openMarket) }
-            composable<PortfolioRoute> { PortfolioScreen(owner, openMarket, browse = { nav.navigate(LiveRoute) }) }
-            composable<ProfileRoute> { ProfileScreen(owner) }
-            composable<MarketRoute> { MarketScreen(owner, it.toRoute<MarketRoute>(), back = { nav.popBackStack() }) }
+        val reduced = LocalMotion.current.reduced
+        val ease = spring<IntOffset>(dampingRatio = 1f, stiffness = 420f)
+        val fade = spring<Float>(dampingRatio = 1f, stiffness = 420f)
+        NavHost(
+            nav,
+            startDestination = LiveRoute,
+            modifier = Modifier.weight(1f),
+            enterTransition = { if (reduced) EnterTransition.None else fadeIn(fade) + slideInHorizontally(ease) { it / 10 } },
+            exitTransition = { if (reduced) ExitTransition.None else fadeOut(fade) + scaleOut(fade, targetScale = 0.96f) },
+            popEnterTransition = { if (reduced) EnterTransition.None else fadeIn(fade) + scaleIn(fade, initialScale = 0.96f) },
+            popExitTransition = { if (reduced) ExitTransition.None else fadeOut(fade) + slideOutHorizontally(ease) { it / 10 } },
+        ) {
+            composable<LiveRoute> { Scoped(this) { LiveScreen(owner, openMarket) } }
+            composable<PortfolioRoute> { Scoped(this) { PortfolioScreen(owner, openMarket, browse = { nav.navigate(LiveRoute) }) } }
+            composable<ProfileRoute> { Scoped(this) { ProfileScreen(owner) } }
+            composable<MarketRoute> { Scoped(this) { MarketScreen(owner, it.toRoute<MarketRoute>(), back = { nav.popBackStack() }) } }
         }
         if (dest?.hasRoute(MarketRoute::class) != true) {
             TabBar(
@@ -70,6 +95,10 @@ fun MainScreen(owner: String) {
         }
     }
 }
+
+@Composable
+private fun Scoped(scope: AnimatedVisibilityScope, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalNavScope provides scope, content = content)
 
 /** Text tabs on a shading capsule; the selected tab gets the background pill. */
 @Composable

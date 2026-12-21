@@ -1,7 +1,9 @@
 package markets.buzzer.data
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
@@ -15,6 +17,12 @@ import java.util.concurrent.ConcurrentHashMap
 class MarketsRepo(private val api: BuzzerApi, scope: CoroutineScope) {
     // Games carry the internal market id; the public id comes from /market and never changes.
     private val publicIds = ConcurrentHashMap<String, String>()
+    private val kick = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Ends the current wait of every active poller (pull to refresh). */
+    fun refresh() {
+        kick.tryEmit(Unit)
+    }
 
     val markets: StateFlow<List<Market>?> = poll(4_000) { api.markets() }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -32,7 +40,7 @@ class MarketsRepo(private val api: BuzzerApi, scope: CoroutineScope) {
     private fun <T> poll(everyMs: Long, load: suspend () -> T) = flow {
         while (true) {
             runCatching { load() }.onSuccess { emit(it) }
-            delay(everyMs)
+            withTimeoutOrNull(everyMs) { kick.first() }
         }
     }
 }

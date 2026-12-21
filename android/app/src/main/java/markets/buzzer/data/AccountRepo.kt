@@ -19,8 +19,11 @@ class AccountRepo(private val api: BuzzerApi, private val chain: ChainReader, pr
     val readiness: StateFlow<Readiness?> = _readiness.asStateFlow()
     private val running = Mutex()
 
+    /** Pass periods the user picked; the funding steps keep enough back for them. */
+    @Volatile var periods = 1
+
     suspend fun refresh(owner: String): Readiness {
-        val r = Readiness(api.account(owner), chain.read(owner))
+        val r = Readiness(api.account(owner), chain.read(owner), periods)
         _readiness.value = r
         return r
     }
@@ -35,13 +38,14 @@ class AccountRepo(private val api: BuzzerApi, private val chain: ChainReader, pr
     }
 
     /** Runs every unfinished step up to [until]; safe to call again after a failure. */
-    suspend fun runSetup(sender: ActivityResultSender, owner: String, until: Step = Step.Delegate, onStep: (Step?) -> Unit) =
+    suspend fun runSetup(sender: ActivityResultSender, owner: String, periods: Int = 1, until: Step = Step.Delegate, onStep: (Step?) -> Unit) =
         running.withLock {
+            this.periods = periods
             try {
                 for (step in Step.entries.takeWhile { it.ordinal <= until.ordinal }) {
                     if (refresh(owner).done(step)) continue
                     onStep(step)
-                    execute(sender, owner, step)
+                    execute(sender, owner, step, periods)
                     waitFor(owner) { it.done(step) }
                 }
             } finally {
@@ -49,7 +53,7 @@ class AccountRepo(private val api: BuzzerApi, private val chain: ChainReader, pr
             }
         }
 
-    private suspend fun execute(sender: ActivityResultSender, owner: String, step: Step) {
+    private suspend fun execute(sender: ActivityResultSender, owner: String, step: Step, periods: Int) {
         when (step) {
             Step.Faucet -> api.faucet(owner)
             Step.Init -> trader.run(sender, TxRequest("init", owner))
@@ -58,7 +62,7 @@ class AccountRepo(private val api: BuzzerApi, private val chain: ChainReader, pr
                 if (amount <= 0) throw ApiException("Not enough test funds to deposit. Get test funds first.")
                 trader.run(sender, TxRequest("deposit", owner, amount = amount))
             }
-            Step.Pass -> trader.run(sender, TxRequest("pass", owner, amount = 1.0))
+            Step.Pass -> trader.run(sender, TxRequest("pass", owner, amount = periods.toDouble()))
             Step.Delegate -> trader.run(sender, TxRequest("delegate", owner))
         }
     }

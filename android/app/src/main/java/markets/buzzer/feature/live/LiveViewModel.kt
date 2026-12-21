@@ -3,7 +3,11 @@ package markets.buzzer.feature.live
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -14,6 +18,9 @@ import markets.buzzer.data.api.Market
 @Immutable
 data class FeedCard(val market: Market, val game: Game?) {
     val replay get() = isReplay(market, game)
+
+    /** Last tick change, which sets how fast the disc spins. */
+    val momentum get() = market.history.takeLast(2).let { if (it.size == 2) it[1].p - it[0].p else 0.0 }
 }
 
 @Immutable
@@ -38,7 +45,20 @@ fun sportKey(g: Game?): String? = when {
     else -> null
 }
 
-class LiveViewModel(app: AppContainer) : ViewModel() {
+class LiveViewModel(private val app: AppContainer) : ViewModel() {
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
+
+    fun refresh() {
+        if (_refreshing.value) return
+        _refreshing.value = true
+        app.markets.refresh()
+        viewModelScope.launch {
+            delay(900)
+            _refreshing.value = false
+        }
+    }
+
     val ui: StateFlow<LiveUi> = combine(app.markets.markets, app.markets.games, app.prefs.session) { markets, games, session ->
         val board = games.orEmpty()
         val cards = markets.orEmpty().map { FeedCard(it, board[it.id]) }.sortedWith(

@@ -19,7 +19,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import markets.buzzer.ui.components.Chip
 import markets.buzzer.ui.components.LiveDot
-import markets.buzzer.ui.components.PlainDisc
+import markets.buzzer.ui.components.priceFlash
+import markets.buzzer.ui.components.shared
 import markets.buzzer.ui.components.ReplayChip
 import markets.buzzer.ui.components.RollingText
 import markets.buzzer.ui.components.TeamDisc
@@ -35,14 +36,14 @@ import markets.buzzer.ui.theme.Buzzer
 
 /** Feed article: header row, disc card, Yes/No price chips. */
 @Composable
-fun MarketCard(card: FeedCard, onOpen: (side: String?) -> Unit) {
+fun MarketCard(card: FeedCard, modifier: Modifier = Modifier, onOpen: (side: String?) -> Unit) {
     val c = Buzzer.colors
     val t = Buzzer.type
     val m = card.market
     val g = card.game
     // The live model price follows the game; fall back to the last traded price.
     val p = m.yesPrice
-    Column(Modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.heightIn(min = 48.dp).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -74,13 +75,13 @@ fun MarketCard(card: FeedCard, onOpen: (side: String?) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (g != null) TeamDisc(g.away, g.home) else PlainDisc()
+            TeamDisc(g?.away, g?.home, modifier = Modifier.shared("disc-${m.id}"), momentum = card.momentum)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Txt(m.question, t.bodyMedium, maxLines = 2)
                 Txt("${usd(m.volume)} vol · closes ${clockTime(m.closeTime)}", t.subhead, color = c.secondaryLabel, maxLines = 1)
             }
-            Column(Modifier.padding(end = 8.dp), horizontalAlignment = Alignment.End) {
-                RollingText(pct(p), p, t.title)
+            Column(Modifier.padding(end = 8.dp).priceFlash(p).padding(4.dp), horizontalAlignment = Alignment.End) {
+                RollingText(pct(p), p, t.title, Modifier.shared("price-${m.id}", bounds = true))
                 Txt(delta(m.change24h), t.footnoteMedium, color = if (m.change24h >= 0) c.upText else c.downText)
             }
         }

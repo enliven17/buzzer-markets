@@ -18,6 +18,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +44,9 @@ import markets.buzzer.ui.components.PrimaryButton
 import markets.buzzer.ui.components.ReplayChip
 import markets.buzzer.ui.components.RollingText
 import markets.buzzer.ui.components.Spinner
+import markets.buzzer.ui.components.TeamDisc
+import markets.buzzer.ui.components.priceFlash
+import markets.buzzer.ui.components.shared
 import markets.buzzer.ui.components.TintButton
 import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.components.ago
@@ -62,6 +68,13 @@ fun MarketScreen(owner: String, route: MarketRoute, back: () -> Unit) {
     val balance by vm.balance.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf(route.side != null) }
     val c = Buzzer.colors
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(order.placed, order.error) {
+        when {
+            order.placed != null -> haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            order.error != null && !order.quoting -> haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        }
+    }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -75,16 +88,17 @@ fun MarketScreen(owner: String, route: MarketRoute, back: () -> Unit) {
             return@Column
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            game?.let { Scoreboard(it) }
-            Txt(m.question, Buzzer.type.largeTitle)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RollingText(pct(m.yesPrice), m.yesPrice, Buzzer.type.display)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                val momentum = m.history.takeLast(2).let { if (it.size == 2) it[1].p - it[0].p else 0.0 }
+                TeamDisc(game?.away, game?.home, 132.dp, Modifier.shared("disc-${m.id}"), momentum = momentum)
                 Column {
                     Txt("chance of Yes", Buzzer.type.footnote, color = c.secondaryLabel)
-                    Spacer(Modifier.height(4.dp))
+                    RollingText(pct(m.yesPrice), m.yesPrice, Buzzer.type.display, Modifier.priceFlash(m.yesPrice).shared("price-${m.id}", bounds = true))
                     DeltaChip(m.change24h)
                 }
             }
+            Txt(m.question, Buzzer.type.largeTitle)
+            game?.let { Scoreboard(it) }
             val points = remember(m.history) { downsample(m.history.map { it.p } + m.yesPrice) }
             AreaChart(points, Modifier.fillMaxWidth().height(180.dp))
             Stats(m)
