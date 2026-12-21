@@ -447,6 +447,25 @@ pub fn close_market(m: &mut Market, now: i64) -> Result<()> {
     Ok(())
 }
 
+/// Live oracle tick: moves the price to `z` and optionally ends trading now.
+/// Returns P(YES) before the move.
+pub fn reanchor(m: &mut Market, z: f64, seq: u64, halt: bool, now: i64) -> Result<f64> {
+    require!(m.state == ST_OPEN, BuzzerError::MarketNotOpen);
+    require!(now < m.close_time, BuzzerError::TradingClosed);
+    require!(seq > m.live_seq, BuzzerError::StaleTick);
+    require!(z.is_finite() && z.abs() <= LIVE_Z_LIMIT, BuzzerError::PriceOutOfRange);
+    update_mark(m, now);
+    let from = cdf(m.z);
+    m.z = z;
+    m.live_seq = seq;
+    m.live_ts = now;
+    if halt {
+        m.close_time = now;
+    }
+    check_solvency(m)?;
+    Ok(from)
+}
+
 /// What the House gets back from a resolved market: everything except the
 /// winners' payout.
 pub fn sweep_amount(m: &Market) -> Result<u64> {
@@ -525,6 +544,8 @@ mod tests {
             trades: 0,
             params: params(),
             bump: 0,
+            live_seq: 0,
+            live_ts: 0,
         }
     }
 
@@ -571,6 +592,26 @@ mod tests {
         // round trip costs fees, never profits
         assert!(a.balance < 1_000 * USDC);
         assert_eq!(m.lend_pool + m.bad_debt, 20_000 * USDC);
+    }
+
+    #[test]
+    fn reanchor_moves_price_rejects_stale_and_halts() {
+        let mut m = market(10_000 * USDC, 0, 0.0);
+        let mut a = user(1_000 * USDC);
+        open(&mut m, &mut a, 0, 50 * USDC, 10_000, 0, HOUR).unwrap();
+        let t0 = total(&m, &[&a]);
+        let from = reanchor(&mut m, 1.0, 1, false, HOUR + 10).unwrap();
+        assert!(from > 0.5 && (cdf(m.z) - cdf(1.0)).abs() < 1e-12);
+        assert!(reanchor(&mut m, 0.5, 1, false, HOUR + 20).is_err(), "stale seq");
+        assert!(reanchor(&mut m, 4.5, 2, false, HOUR + 20).is_err(), "z out of range");
+        // the user can still exit at the new price, money is conserved
+        close(&mut m, &mut a, 0, 5_000, 0, HOUR + 30).unwrap();
+        assert_eq!(total(&m, &[&a]), t0);
+        reanchor(&mut m, -0.5, 3, true, HOUR + 40).unwrap();
+        assert_eq!(m.close_time, HOUR + 40);
+        assert!(open(&mut m, &mut a, 0, 10 * USDC, 10_000, 0, HOUR + 41).is_err(), "halted");
+        assert!(reanchor(&mut m, 0.0, 4, false, HOUR + 41).is_err());
+        close_market(&mut m, HOUR + 41).unwrap();
     }
 
     #[test]

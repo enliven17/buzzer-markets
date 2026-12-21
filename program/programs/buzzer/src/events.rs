@@ -82,6 +82,16 @@ pub struct Swept {
 }
 
 #[event]
+pub struct Reanchored {
+    pub id: u64,
+    pub seq: u64,
+    pub price_from: f64,
+    pub price_to: f64,
+    pub halted: bool,
+    pub ts: i64,
+}
+
+#[event]
 pub struct PassBought {
     pub owner: Pubkey,
     pub periods: u8,

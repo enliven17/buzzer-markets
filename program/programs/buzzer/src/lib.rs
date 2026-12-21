@@ -1,6 +1,6 @@
 //! Buzzer: live in-game YES/NO markets priced by a pm-AMM.
-//! AI agents open and resolve markets. Users trade inside the Ephemeral
-//! Rollup with session keys and need an active pass to open positions.
+//! The oracle re-anchors prices from live game stats inside the Ephemeral
+//! Rollup; users trade there with session keys and need an active pass to open.
 
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
@@ -315,6 +315,16 @@ pub mod buzzer {
             price_yes: math::cdf(m.z),
             ts: now,
         });
+        Ok(())
+    }
+
+    /// Live oracle tick (Ephemeral Rollup): moves the price to the fair value
+    /// derived from live game stats. `halt` ends trading now (final whistle).
+    pub fn reanchor(ctx: Context<Reanchor>, z: f64, seq: u64, halt: bool) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let m = &mut ctx.accounts.market;
+        let from = engine::reanchor(m, z, seq, halt, now)?;
+        emit!(Reanchored { id: m.id, seq, price_from: from, price_to: math::cdf(z), halted: halt, ts: now });
         Ok(())
     }
 
@@ -640,6 +650,15 @@ pub struct Trade<'info> {
     /// CHECK: the authority's pass PDA (may not exist); read by `pass_active`.
     #[account(seeds = [PASS_SEED, authority.key().as_ref()], bump)]
     pub pass: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct Reanchor<'info> {
+    pub oracle: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = oracle @ BuzzerError::Unauthorized)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(mut, seeds = [MARKET_SEED, &market.id.to_le_bytes()], bump = market.bump)]
+    pub market: Box<Account<'info, Market>>,
 }
 
 #[derive(Accounts)]

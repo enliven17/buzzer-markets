@@ -54,4 +54,6 @@ pub enum BuzzerError {
     MintMismatch,
     #[msg("An active pass is required to open positions")]
     PassRequired,
+    #[msg("Stale live tick")]
+    StaleTick,
 }

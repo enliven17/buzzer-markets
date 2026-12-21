@@ -6,6 +6,9 @@ pub const USER_SEED: &[u8] = b"user";
 pub const MARKET_SEED: &[u8] = b"market";
 pub const PASS_SEED: &[u8] = b"pass";
 
+/// Furthest the live oracle may move z (P(YES) in [0.00003, 0.99997]).
+pub const LIVE_Z_LIMIT: f64 = 4.0;
+
 pub const MAX_POSITIONS: usize = 24;
 /// Mark price time constant.
 pub const MARK_TAU_SECS: i64 = 300;
@@ -137,6 +140,9 @@ pub struct Market {
     pub trades: u64,
     pub params: Params,
     pub bump: u8,
+    /// Last live-stats tick applied by the oracle (monotonic) and its time.
+    pub live_seq: u64,
+    pub live_ts: i64,
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, Default, InitSpace, PartialEq)]

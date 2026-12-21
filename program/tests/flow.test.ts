@@ -262,7 +262,7 @@ await send(oracle, [ix.proposeResolution({ oracle: oracle.publicKey, marketId: 3
 await setTime(close3 + 901n);
 await send(keeper, [ix.finalize({ payer: keeper.publicKey, marketId: 3n }), ix.sweep({ payer: keeper.publicKey, marketId: 3n })]);
 
-// ── Membership pass gates opening ─────────────────────────────────────────
+// ── Membership pass gates opening; live oracle ticks move the price ──────
 const t4 = await now();
 await send(creator, [ix.createMarket({ creator: creator.publicKey, marketId: 4n, category: 2, questionHash: qh, rulesHash: qh, closeTime: t4 + 7_200n, z0: 0, subsidy: 500n * USDC, lend: 0n })]);
 await send(admin, [ix.setPass({ admin: admin.publicKey, price: 5n * USDC, secs: 30n * 86_400n })]);
@@ -276,7 +276,15 @@ await send(bob, [ix.buyPass({ owner: bob.publicKey, ownerToken: ata(bob), period
 const bobPass = decodePass(await svm.account(passPda(bob.publicKey)));
 ok("pass lasts two periods", bobPass.expires_at - (await now()) === 60n * 86_400n);
 await send(bob, [ix.deposit({ owner: bob.publicKey, ownerToken: ata(bob), amount: 50n * USDC }), ix.openPosition({ signer: bob.publicKey, authority: bob.publicKey, marketId: 4n, side: SIDE.YES, margin: 10n * USDC, levBps: 10_000n, minShares: 0n })]);
-await setTime(t4 + 7_200n);
+await fails("reanchor by non-oracle", () => send(bob, [ix.reanchor({ oracle: bob.publicKey, marketId: 4n, z: 1, seq: 1n })]));
+await send(oracle, [ix.reanchor({ oracle: oracle.publicKey, marketId: 4n, z: 1, seq: 1n })]);
+ok("reanchor moves the price", Math.abs((await market(4n)).z - 1) < 1e-12);
+await fails("stale tick", () => send(oracle, [ix.reanchor({ oracle: oracle.publicKey, marketId: 4n, z: 0.5, seq: 1n })]), "StaleTick");
+await send(oracle, [ix.reanchor({ oracle: oracle.publicKey, marketId: 4n, z: 1.5, seq: 2n, halt: true })]);
+await fails(
+  "open after final whistle",
+  () => send(bob, [ix.openPosition({ signer: bob.publicKey, authority: bob.publicKey, marketId: 4n, side: SIDE.YES, margin: 10n * USDC, levBps: 10_000n, minShares: 0n })]),
+);
 await send(keeper, [ix.closeMarket({ payer: keeper.publicKey, marketId: 4n })]);
 await send(oracle, [ix.proposeResolution({ oracle: oracle.publicKey, marketId: 4n, outcome: OUTCOME.YES, evidenceHash: ev })]);
 await setTime((await now()) + 901n);
