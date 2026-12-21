@@ -33,6 +33,15 @@ class ChainReader(private val rpc: SolanaRpc) {
         )
     }
 
+    /** Pass price and period from the program config alone, readable before any wallet is connected. */
+    suspend fun terms(): ChainState {
+        val config = rpc.accounts(BuildConfig.BASE_RPC, listOf(Base58.encode(Addresses.config()))).first()
+        return ChainState(
+            passPrice = config?.takeIf { it.size >= PASS_AT + 16 }?.let { le(it).getLong(PASS_AT) / 1e6 },
+            passSecs = config?.takeIf { it.size >= PASS_AT + 16 }?.let { le(it).getLong(PASS_AT + 8) },
+        )
+    }
+
     private fun le(b: ByteArray) = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
 
     private companion object {

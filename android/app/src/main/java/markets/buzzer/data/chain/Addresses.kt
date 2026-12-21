@@ -9,6 +9,7 @@ object Addresses {
     const val DEVNET_USD = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
 
     fun config(programId: ByteArray = program) = Pda.find(listOf("config".toByteArray()), programId)
+    fun user(owner: ByteArray, programId: ByteArray = program) = Pda.find(listOf("user".toByteArray(), owner), programId)
     fun pass(owner: ByteArray, programId: ByteArray = program) = Pda.find(listOf("pass".toByteArray(), owner), programId)
     fun ata(owner: ByteArray, mint: ByteArray) = Pda.find(listOf(owner, tokenProgram, mint), ataProgram)
 }

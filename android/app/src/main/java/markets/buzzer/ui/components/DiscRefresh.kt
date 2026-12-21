@@ -28,11 +28,15 @@ fun DiscRefresh(refreshing: Boolean, onRefresh: () -> Unit, modifier: Modifier =
                     val f = if (refreshing) 1f else state.distanceFraction.coerceIn(0f, 1.4f)
                     translationY = f * 72.dp.toPx() - 40.dp.toPx()
                     alpha = f.coerceAtMost(1f)
-                    rotationZ = f * 300f
                     scaleX = 0.6f + 0.4f * f.coerceAtMost(1f)
                     scaleY = scaleX
                 },
-            ) { VinylDisc(null, null, 40.dp, momentum = if (refreshing) 0.12 else 0.0, spin = refreshing) }
+            ) {
+                // The pull turns the record itself, under its fixed sheen.
+                VinylDisc(null, null, 40.dp, momentum = if (refreshing) 0.12 else 0.0, spin = refreshing, turn = {
+                    (if (refreshing) 1f else state.distanceFraction.coerceIn(0f, 1.4f)) * 300f
+                })
+            }
         },
         content = content,
     )
