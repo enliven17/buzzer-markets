@@ -1,0 +1,12 @@
+<!doctype html>
+<!-- Rasterises one logo SVG: ?src=<svg>&pad=<px>&bg=<css colour, omit for transparent> -->
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; height: 100%; background: transparent; }
+  body { display: grid; place-items: center; }
+  img { display: block; object-fit: contain; }
+</style></head><body><img id="i" alt=""><script>
+  const q = new URLSearchParams(location.search), pad = Number(q.get('pad') ?? 0), i = document.getElementById('i')
+  if (q.get('bg')) document.body.style.background = q.get('bg')
+  i.style.width = `calc(100vw - ${2 * pad}px)`; i.style.height = `calc(100vh - ${2 * pad}px)`
+  i.src = q.get('src')
+</script></body></html>

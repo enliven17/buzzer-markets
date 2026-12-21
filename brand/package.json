@@ -1,0 +1,1 @@
+{"name":"buzzer-brand","private":true,"type":"module","scripts":{"render":"node render.mjs","explore":"node explore/explore.mjs"},"devDependencies":{"@fontsource/ibm-plex-mono":"^5.2.7","@fontsource/inter":"^5.2.8","opentype.js":"^1.3.4","puppeteer-core":"^24.43.1"}}
