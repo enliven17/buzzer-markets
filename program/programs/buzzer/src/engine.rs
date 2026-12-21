@@ -23,6 +23,22 @@ fn mul_div_up(a: u64, b: u64, d: u64) -> u64 {
     ((a as u128 * b as u128 + d as u128 - 1) / d as u128) as u64
 }
 
+/// Pass discount for buying ahead, in bps: 3 months 10%, 6 months 15%, a year 20%.
+pub fn pass_discount_bps(periods: u8) -> u64 {
+    match periods {
+        12.. => 2_000,
+        6..=11 => 1_500,
+        3..=5 => 1_000,
+        _ => 0,
+    }
+}
+
+/// Total for `periods` passes after the discount, rounded down to the micro unit.
+pub fn pass_amount(price: u64, periods: u8) -> Option<u64> {
+    let gross = (price as u128).checked_mul(periods as u128)?;
+    u64::try_from(gross * (10_000 - pass_discount_bps(periods)) as u128 / 10_000).ok()
+}
+
 pub fn sync_liquidity(m: &mut Market, now: i64) {
     let lt = liquidity_at(m.l0, m.open_time, m.close_time, now, m.params.l_floor_bps as u64);
     if lt < m.l {
@@ -841,5 +857,16 @@ mod tests {
         assert_eq!(before, total(&m, &[&a]));
         check_solvency(&m).unwrap();
         close_market(&mut m, close_t).unwrap();
+    }
+
+    #[test]
+    fn pass_amount_discounts_longer_terms() {
+        assert_eq!(pass_amount(5_000_000, 1), Some(5_000_000));
+        assert_eq!(pass_amount(5_000_000, 2), Some(10_000_000));
+        assert_eq!(pass_amount(5_000_000, 3), Some(13_500_000));
+        assert_eq!(pass_amount(5_000_000, 6), Some(25_500_000));
+        assert_eq!(pass_amount(5_000_000, 12), Some(48_000_000));
+        assert_eq!(pass_amount(0, 12), Some(0));
+        assert_eq!(pass_amount(u64::MAX, 12), None);
     }
 }

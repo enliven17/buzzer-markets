@@ -124,7 +124,7 @@ pub mod buzzer {
         require!((1..=12).contains(&periods), BuzzerError::InvalidParams);
         let c = &mut ctx.accounts.config;
         require!(!c.paused, BuzzerError::Paused);
-        let amount = c.pass_price.checked_mul(periods as u64).ok_or(BuzzerError::Math)?;
+        let amount = engine::pass_amount(c.pass_price, periods).ok_or(BuzzerError::Math)?;
         if amount > 0 {
             token::transfer(
                 CpiContext::new(
