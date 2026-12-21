@@ -59,7 +59,7 @@ fun OrderSheet(market: Market, order: OrderUi, balance: Double?, vm: MarketViewM
             Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.8f, stiffness = 400f)).navigationBarsPadding().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Txt(market.question, t.bodyMedium, maxLines = 2)
+            Txt(market.question, t.bodyMedium)
             Segmented(
                 options = listOf("yes", "no"),
                 selected = order.side,

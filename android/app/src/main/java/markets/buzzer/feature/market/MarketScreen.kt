@@ -36,6 +36,7 @@ import markets.buzzer.feature.paywall.SetupViewModel
 import markets.buzzer.data.api.Market
 import markets.buzzer.data.api.PricePoint
 import markets.buzzer.feature.live.isReplay
+import markets.buzzer.feature.live.lateLabel
 import markets.buzzer.feature.main.MarketRoute
 import markets.buzzer.ui.components.BackButton
 import markets.buzzer.ui.components.DeltaChip
@@ -86,10 +87,11 @@ fun MarketScreen(route: MarketRoute, back: () -> Unit, open: (String) -> Unit = 
             BackButton(back)
             Column(Modifier.weight(1f)) {
                 Txt(game?.leagueName?.takeIf { it.isNotBlank() } ?: "Market", Buzzer.type.footnoteMedium, color = c.secondaryLabel, maxLines = 1)
-                // The REPLAY tag already says it, so the title drops the prefix and keeps its two lines for the question.
-                market?.let { Txt(it.question.removePrefix("Replay: ").replaceFirstChar(Char::uppercase), Buzzer.type.bodyMedium, maxLines = 2) }
+                // The REPLAY tag already says it, so the title drops the prefix; the question wraps in full.
+                market?.let { Txt(it.question.removePrefix("Replay: ").replaceFirstChar(Char::uppercase), Buzzer.type.bodyMedium) }
             }
             if (isReplay(market, game)) ReplayChip()
+            lateLabel(market)?.let { ReplayChip(label = it) }
         }
         val m = market
         if (m == null) {

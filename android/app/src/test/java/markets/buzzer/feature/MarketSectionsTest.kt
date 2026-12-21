@@ -7,6 +7,7 @@ import markets.buzzer.data.api.Market
 import markets.buzzer.data.api.Team
 import markets.buzzer.data.api.espnEventId
 import markets.buzzer.data.api.parseSummary
+import markets.buzzer.feature.live.lateLabel
 import markets.buzzer.feature.market.closedStatus
 import markets.buzzer.feature.market.outcomeNames
 import org.junit.Assert.assertEquals
@@ -49,5 +50,11 @@ class MarketSectionsTest {
         assertEquals("Final, Green Bay Packers won", closedStatus(Market("6", q, state = "resolved", outcome = "yes"), game("post")))
         assertEquals("Final, draw", closedStatus(Market("6", q, state = "resolved", outcome = "no"), game("post", home = gb.copy(score = 7.0))))
         assertEquals("Final, Miami Dolphins won", closedStatus(Market("6", q, state = "resolved", outcome = "no"), game("in")))
+    }
+
+    @Test fun `late-game markets get a plain added time or overtime label`() {
+        assertEquals("ADDED TIME", lateLabel(Market("7", "Goal in added time? GS v FB", tags = listOf("live", "added-time"))))
+        assertEquals("OVERTIME", lateLabel(Market("8", "Will the Celtics win in overtime?", tags = listOf("overtime"))))
+        assertEquals(null, lateLabel(Market("9", "Will it rain?")))
     }
 }

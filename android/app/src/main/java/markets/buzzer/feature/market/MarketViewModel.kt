@@ -150,7 +150,13 @@ class MarketViewModel(private val app: AppContainer, private val id: String, sid
     }
 
     /** Shows the confirmation for the current order, also when it was placed from the membership sheet. */
-    fun markPlaced() = _order.update {
+    fun markPlaced() {
+        // Ticks "Place your first live bet" on the Live checklist.
+        viewModelScope.launch { app.prefs.setFirstBet() }
+        placedMessage()
+    }
+
+    private fun placedMessage() = _order.update {
         val q = it.quote
         val side = it.side.replaceFirstChar(Char::uppercase)
         val msg = if (q == null) "Your $side order is in." else "You bought ${trim(q.shares)} $side shares at ${(q.avgPrice * 100).toInt()}\u00A2."

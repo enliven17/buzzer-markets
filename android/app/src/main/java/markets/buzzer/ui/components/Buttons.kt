@@ -79,9 +79,9 @@ fun Chip(text: String, background: Color, color: Color, modifier: Modifier = Mod
     ) { Txt(text, Buzzer.type.footnoteMedium, color = color, maxLines = 1) }
 }
 
-/** Marks markets that play back a finished game: a grey word, no background. */
+/** Marks markets that play back a finished game, or late-game ones ("ADDED TIME", "OVERTIME"): a grey word, no background. */
 @Composable
-fun ReplayChip(modifier: Modifier = Modifier) = Txt("REPLAY", Buzzer.type.footnoteMedium, modifier, color = Buzzer.colors.secondaryLabel, maxLines = 1)
+fun ReplayChip(modifier: Modifier = Modifier, label: String = "REPLAY") = Txt(label, Buzzer.type.footnoteMedium, modifier, color = Buzzer.colors.secondaryLabel, maxLines = 1)
 
 /** In-play marker: "LIVE 79'" in red tabular figures, never a dot or a capsule. */
 @Composable
