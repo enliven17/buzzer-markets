@@ -291,7 +291,7 @@ body {
   color: inherit;
 }
 .buzzer-dialog::backdrop {
-  background: rgb(0 0 0 / 0.2);
+  background: rgb(0 0 0 / 0.45);
   animation: fade-in 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .buzzer-modal {
@@ -299,6 +299,13 @@ body {
 }
 .buzzer-modal[open] {
   animation: modal-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+}
+/* Pinned to the bottom edge: beats .buzzer-dialog's margin: auto and the UA's max-height inset. */
+.buzzer-sheet {
+  margin: auto auto 0;
+  inset: auto 0 0;
+  max-height: 90dvh;
+  padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
 }
 .buzzer-sheet[open] {
   animation: sheet-up 0.5s cubic-bezier(0.16, 1, 0.3, 1);
