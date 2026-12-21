@@ -21,3 +21,5 @@ tsconfig.tsbuildinfo
 next-env.d.ts
 AGENTS.md
 brand/node_modules/
+brand/discs/*.png
+brand/_m.mjs
