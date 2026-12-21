@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash icon: the night-tone [b] mark on the dark canvas. Generated from brand/mark.js. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="29" android:translateY="34.1459" android:scaleX="0.341577" android:scaleY="0.341577">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M26.75 116.25L0 116.25L0 0L26.75 0L26.75 11.13L13.19 11.13L13.19 105.13L26.75 105.13L26.75 116.25ZM39.25 5.69H53V98.81H39.25ZM39.25 63.88A35.56 35.56 0 1 1 110.38 63.88A35.56 35.56 0 1 1 39.25 63.88ZM58.81 63.88A16.01 16.01 0 1 0 90.82 63.88A16.01 16.01 0 1 0 58.81 63.88ZM146.38 116.25L119.63 116.25L119.63 105.13L133.19 105.13L133.19 11.13L119.63 11.13L119.63 0L146.38 0L146.38 116.25Z" />
+        <path android:fillColor="#FF178F51" android:pathData="M64.76 73.93A14.23 14.23 0 0 1 84.87 53.82L78.08 60.61A4.63 4.63 0 0 0 71.54 67.14Z" />
+        <path android:fillColor="#FFF34D4D" android:pathData="M84.87 53.82A14.23 14.23 0 0 1 64.76 73.93L71.54 67.14A4.63 4.63 0 0 0 78.08 60.61Z" />
+    </group>
+</vector>
