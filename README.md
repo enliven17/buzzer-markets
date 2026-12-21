@@ -52,7 +52,7 @@ Program build without anchor's toolchain switch: `cd program && npm run build &&
 
 Devnet setup (once): devnet only deploys SBPF v3, so build with the `program` workflow (agave 4.5) and run `npx tsx scripts/deploy-program.mts buzzer.so --url <rpc>`, then `npx tsx scripts/bootstrap.mts --house 100000 --pass 5`, then `node scripts/convex-env.mjs`.
 
-Live: https://buzzer-markets.vercel.app · program `yZUKaoPTHCX2MZmdrUim2EcoYjQJukz8YoWNAmnZ7Q9` on devnet.
+Live: https://buzzer-markets.vercel.app and Android: [latest APK](https://github.com/enliven17/buzzer-markets/releases/latest) and program `yZUKaoPTHCX2MZmdrUim2EcoYjQJukz8YoWNAmnZ7Q9` on devnet.
 
 Public API (no key): `GET /api/agent/v1/live`, `/markets`, `/market?id=`, `/account?owner=`; `POST /quote`, `/tx` (unsigned transactions for any wallet), `/faucet`.
 
