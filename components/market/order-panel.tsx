@@ -66,6 +66,8 @@ export function OrderPanel({ market, live, price, serverNow, initialSide = "yes"
           ? "Too large for this pool"
           : null;
 
+  const sidePrice = side === "yes" ? price : 1 - price;
+
   const setMax = () => {
     const poolMax = maxFeasibleMargin(args, lev, balance ?? 1_000);
     setAmountText(String(Math.floor(Math.min(poolMax, balance ?? poolMax))));
@@ -117,10 +119,17 @@ export function OrderPanel({ market, live, price, serverNow, initialSide = "yes"
 
       <dl className="subhead flex flex-col gap-12" aria-live="polite">
         <Row label="Avg price" value={formatCents(quote.avgPrice)} />
+        <Row label="Price after" value={formatCents(quote.priceAfter)} />
         <Row label="Shares" value={formatNumber(quote.shares)} />
         {quote.liqPrice !== null && <Row label="Liquidated at" value={`${side === "yes" ? "Yes" : "No"} ${formatCents(quote.liqPrice)}`} />}
         <Row label="Potential payout" value={formatUsd(quote.payoutIfWin)} valueClass="text-up-text" />
       </dl>
+      {/* Thin pools move a lot; say so before the button instead of letting the avg price surprise. */}
+      {margin > 0 && quote.avgPrice - sidePrice > 0.05 && (
+        <p className="footnote rounded-12 bg-shading px-12 py-10 text-secondary-label-aa">
+          This pool is small, so your order moves the price from {formatCents(sidePrice)} to {formatCents(quote.priceAfter)}. A smaller amount gets a better price.
+        </p>
+      )}
 
       <OrderAction market={market} live={live} side={side} margin={margin} leverage={lev} quote={quote} blocked={blocked} closed={market.state !== "open" || now >= market.closeTime} />
     </section>

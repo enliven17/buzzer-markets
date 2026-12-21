@@ -6,7 +6,7 @@ import { useMomentumSpin } from "@/components/landing/hero-disc";
 import { Disc } from "@/components/ui/disc";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { ReplayChip } from "@/components/ui/replay-chip";
-import { formatSignedPts } from "@/lib/format";
+import { chanceTicker, formatSignedPts } from "@/lib/format";
 import { type Game, isLive } from "@/lib/games";
 import { cn } from "@/lib/utils";
 
@@ -24,11 +24,12 @@ export function MarketStage({ game, gameId, question, price, delta, replay }: { 
         <h1 className="subhead-semibold line-clamp-2 text-secondary-label-aa">{question}</h1>
         <div className="flex items-baseline gap-12" aria-live="off">
           <ViewTransition name={`price-${gameId}`} share="morph" default="none">
-            <NumberTicker value={price * 100} suffix="%" className="text-[clamp(52px,9vw,104px)] font-medium leading-[0.9] tracking-[-0.06em]" />
+            <NumberTicker {...chanceTicker(price)} suffix="%" className="text-[clamp(52px,9vw,104px)] font-medium leading-[0.9] tracking-[-0.06em]" />
           </ViewTransition>
           <span className={cn("title tabular", dir === "up" ? "text-up-text" : dir === "down" ? "text-down-text" : "text-secondary-label-aa")}>
             <span className="sr-only">{dir === "down" ? "down " : dir === "up" ? "up " : ""}</span>
             {formatSignedPts(delta)}
+            <span className="footnote ml-4 text-secondary-label-aa">pts</span>
           </span>
         </div>
         {game && (
@@ -40,7 +41,7 @@ export function MarketStage({ game, gameId, question, price, delta, replay }: { 
               <NumberTicker value={game.home.score} />
             </span>
             <span className="note-mono text-secondary-label-aa">{game.state === "pre" ? "Not started" : game.clock}</span>
-            {live && <span className="footnote-semibold text-down-text">live</span>}
+            {live && <span className="footnote-semibold text-down-text">Live</span>}
             {replay && <ReplayChip />}
           </p>
         )}

@@ -97,3 +97,11 @@ export function formatTimeAgo(unix: number, now = Date.now() / 1000) {
   if (s < 86_400) return `${Math.floor(s / 3600)}h`;
   return `${Math.floor(s / 86_400)}d`;
 }
+
+/** Ticker input for a chance: rounds like formatChance, so 0.4% shows "<1%" next to a 0.4¢ price, not "0%". */
+export function chanceTicker(p: number): { value: number; prefix?: string } {
+  const c = p * 100;
+  if (c > 0 && c < 1) return { value: 1, prefix: "<" };
+  if (c > 99 && c < 100) return { value: 99, prefix: ">" };
+  return { value: c };
+}
