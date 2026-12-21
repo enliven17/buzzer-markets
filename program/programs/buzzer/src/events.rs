@@ -80,3 +80,11 @@ pub struct Swept {
     pub amount: u64,
     pub allocated: u64,
 }
+
+#[event]
+pub struct PassBought {
+    pub owner: Pubkey,
+    pub periods: u8,
+    pub amount: u64,
+    pub expires_at: i64,
+}

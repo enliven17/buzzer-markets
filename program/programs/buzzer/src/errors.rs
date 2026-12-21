@@ -52,4 +52,6 @@ pub enum BuzzerError {
     HouseLiquidity,
     #[msg("Token mint mismatch")]
     MintMismatch,
+    #[msg("An active pass is required to open positions")]
+    PassRequired,
 }

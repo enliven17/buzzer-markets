@@ -21,6 +21,8 @@ import {
   decodeConfig,
   decodeMarket,
   decodeUser,
+  decodePass,
+  passPda,
   activePositions,
   ix,
   marketPda,
@@ -259,6 +261,27 @@ await send(keeper, [ix.closeMarket({ payer: keeper.publicKey, marketId: 3n })]);
 await send(oracle, [ix.proposeResolution({ oracle: oracle.publicKey, marketId: 3n, outcome: OUTCOME.YES, evidenceHash: ev })]);
 await setTime(close3 + 901n);
 await send(keeper, [ix.finalize({ payer: keeper.publicKey, marketId: 3n }), ix.sweep({ payer: keeper.publicKey, marketId: 3n })]);
+
+// ── Membership pass gates opening ─────────────────────────────────────────
+const t4 = await now();
+await send(creator, [ix.createMarket({ creator: creator.publicKey, marketId: 4n, category: 2, questionHash: qh, rulesHash: qh, closeTime: t4 + 7_200n, z0: 0, subsidy: 500n * USDC, lend: 0n })]);
+await send(admin, [ix.setPass({ admin: admin.publicKey, price: 5n * USDC, secs: 30n * 86_400n })]);
+await fails(
+  "open without a pass",
+  () => send(bob, [ix.openPosition({ signer: bob.publicKey, authority: bob.publicKey, marketId: 4n, side: SIDE.YES, margin: 10n * USDC, levBps: 10_000n, minShares: 0n })]),
+  "PassRequired",
+);
+await fails("non-admin sets pass", () => send(bob, [ix.setPass({ admin: bob.publicKey, price: 0n, secs: 1n })]));
+await send(bob, [ix.buyPass({ owner: bob.publicKey, ownerToken: ata(bob), periods: 2 })]);
+const bobPass = decodePass(await svm.account(passPda(bob.publicKey)));
+ok("pass lasts two periods", bobPass.expires_at - (await now()) === 60n * 86_400n);
+await send(bob, [ix.deposit({ owner: bob.publicKey, ownerToken: ata(bob), amount: 50n * USDC }), ix.openPosition({ signer: bob.publicKey, authority: bob.publicKey, marketId: 4n, side: SIDE.YES, margin: 10n * USDC, levBps: 10_000n, minShares: 0n })]);
+await setTime(t4 + 7_200n);
+await send(keeper, [ix.closeMarket({ payer: keeper.publicKey, marketId: 4n })]);
+await send(oracle, [ix.proposeResolution({ oracle: oracle.publicKey, marketId: 4n, outcome: OUTCOME.YES, evidenceHash: ev })]);
+await setTime((await now()) + 901n);
+await send(keeper, [ix.finalize({ payer: keeper.publicKey, marketId: 4n }), ix.sweep({ payer: keeper.publicKey, marketId: 4n }), ix.claim({ payer: keeper.publicKey, owner: bob.publicKey, marketId: 4n })]);
+ok("pass revenue goes to the house", (await config()).pass_revenue === 10n * USDC);
 
 const vault = await tokenBal(vaultPda());
 const owed = (await config()).house_free + (await user(alice)).balance + (await user(bob)).balance + (await user(admin)).balance;

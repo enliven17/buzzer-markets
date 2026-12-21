@@ -1,6 +1,6 @@
-//! Buzzer: leveraged YES/NO prediction markets priced by a pm-AMM.
-//! AI agents (creator, oracle, auditor keys) open and resolve markets.
-//! Users trade inside a MagicBlock Ephemeral Rollup with session keys.
+//! Buzzer: live in-game YES/NO markets priced by a pm-AMM.
+//! AI agents open and resolve markets. Users trade inside the Ephemeral
+//! Rollup with session keys and need an active pass to open positions.
 
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
@@ -109,7 +109,46 @@ pub mod buzzer {
         )
     }
 
+    pub fn set_pass(ctx: Context<AdminOnly>, price: u64, secs: i64) -> Result<()> {
+        require!(secs > 0, BuzzerError::InvalidParams);
+        let c = &mut ctx.accounts.config;
+        c.pass_price = price;
+        c.pass_secs = secs;
+        Ok(())
+    }
+
     // ── Users (base layer) ───────────────────────────────────────────────
+
+    /// Buys or extends the subscription pass. Revenue goes to the House.
+    pub fn buy_pass(ctx: Context<BuyPass>, periods: u8) -> Result<()> {
+        require!((1..=12).contains(&periods), BuzzerError::InvalidParams);
+        let c = &mut ctx.accounts.config;
+        require!(!c.paused, BuzzerError::Paused);
+        let amount = c.pass_price.checked_mul(periods as u64).ok_or(BuzzerError::Math)?;
+        if amount > 0 {
+            token::transfer(
+                CpiContext::new(
+                    ctx.accounts.token_program.key(),
+                    Transfer {
+                        from: ctx.accounts.owner_token.to_account_info(),
+                        to: ctx.accounts.vault.to_account_info(),
+                        authority: ctx.accounts.owner.to_account_info(),
+                    },
+                ),
+                amount,
+            )?;
+        }
+        c.house_free = c.house_free.checked_add(amount).ok_or(BuzzerError::Math)?;
+        c.pass_revenue = c.pass_revenue.checked_add(amount).ok_or(BuzzerError::Math)?;
+        let now = Clock::get()?.unix_timestamp;
+        let p = &mut ctx.accounts.pass;
+        p.owner = ctx.accounts.owner.key();
+        p.bump = ctx.bumps.pass;
+        let add = c.pass_secs.checked_mul(periods as i64).ok_or(BuzzerError::Math)?;
+        p.expires_at = p.expires_at.max(now).checked_add(add).ok_or(BuzzerError::Math)?;
+        emit!(PassBought { owner: p.owner, periods, amount, expires_at: p.expires_at });
+        Ok(())
+    }
 
     pub fn init_user(ctx: Context<InitUser>) -> Result<()> {
         let u = &mut ctx.accounts.user;
@@ -228,6 +267,9 @@ pub mod buzzer {
     ) -> Result<()> {
         require!(!ctx.accounts.config.paused, BuzzerError::Paused);
         let now = Clock::get()?.unix_timestamp;
+        if ctx.accounts.config.pass_price > 0 {
+            require!(pass_active(&ctx.accounts.pass, &ctx.accounts.authority.key(), now), BuzzerError::PassRequired);
+        }
         let m = &mut ctx.accounts.market;
         let u = &mut ctx.accounts.user;
         let r = engine::open(m, u, side, margin, lev_bps, min_shares, now)?;
@@ -456,6 +498,18 @@ pub mod buzzer {
     }
 }
 
+/// True when `pass` is the owner's pass PDA and has not expired.
+fn pass_active(pass: &UncheckedAccount, owner: &Pubkey, now: i64) -> bool {
+    if pass.owner != &crate::ID {
+        return false;
+    }
+    let Ok(data) = pass.try_borrow_data() else { return false };
+    match Pass::try_deserialize(&mut &data[..]) {
+        Ok(p) => &p.owner == owner && p.expires_at > now,
+        Err(_) => false,
+    }
+}
+
 /// The validator from remaining_accounts[0], which must match Config.validator
 /// when one is pinned.
 fn pinned_validator(config: &Config, remaining: &[AccountInfo]) -> Result<Option<Pubkey>> {
@@ -583,6 +637,25 @@ pub struct Trade<'info> {
     pub market: Box<Account<'info, Market>>,
     #[session(signer = signer, authority = authority.key())]
     pub session_token: Option<Account<'info, SessionTokenV2>>,
+    /// CHECK: the authority's pass PDA (may not exist); read by `pass_active`.
+    #[account(seeds = [PASS_SEED, authority.key().as_ref()], bump)]
+    pub pass: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct BuyPass<'info> {
+    #[account(mut)]
+    pub owner: Signer<'info>,
+    #[account(mut, seeds = [CONFIG_SEED], bump = config.bump, has_one = vault)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(init_if_needed, payer = owner, space = 8 + Pass::INIT_SPACE, seeds = [PASS_SEED, owner.key().as_ref()], bump)]
+    pub pass: Box<Account<'info, Pass>>,
+    #[account(mut)]
+    pub vault: Account<'info, TokenAccount>,
+    #[account(mut, token::mint = config.usdc_mint, token::authority = owner)]
+    pub owner_token: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
 }
 
 #[derive(Accounts)]

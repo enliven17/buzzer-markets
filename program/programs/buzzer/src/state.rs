@@ -4,6 +4,7 @@ pub const CONFIG_SEED: &[u8] = b"config";
 pub const VAULT_SEED: &[u8] = b"vault";
 pub const USER_SEED: &[u8] = b"user";
 pub const MARKET_SEED: &[u8] = b"market";
+pub const PASS_SEED: &[u8] = b"pass";
 
 pub const MAX_POSITIONS: usize = 24;
 /// Mark price time constant.
@@ -79,6 +80,19 @@ pub struct Config {
     pub paused: bool,
     pub bump: u8,
     pub vault_bump: u8,
+    /// Price of one pass period (micro USDC) and its length. 0 price = no pass needed.
+    pub pass_price: u64,
+    pub pass_secs: i64,
+    pub pass_revenue: u64,
+}
+
+/// Subscription pass. Opening positions needs an unexpired pass.
+#[account]
+#[derive(InitSpace)]
+pub struct Pass {
+    pub owner: Pubkey,
+    pub expires_at: i64,
+    pub bump: u8,
 }
 
 #[account]
