@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -105,21 +104,21 @@ private fun Face(front: Boolean, flip: Animatable<Float, *>, modifier: Modifier,
     ) { content() }
 }
 
-/** Holographic band that follows tilt and time, mixed additively over the face. */
+/** Silver specular band that follows tilt and time, drawn as low-alpha white over the face. Greyscale only. */
 private fun Modifier.holo(tilt: Tilt, sweep: State<Float>, reduced: Boolean) = drawWithContent {
     drawContent()
     val t = if (reduced) 0.5f else sweep.value + tilt.y / 40f
     val x = t * size.width
     val band = Brush.linearGradient(
         0f to Color.Transparent,
-        0.35f to Color(0x2234C759),
-        0.5f to Color(0x33FFFFFF),
-        0.65f to Color(0x22F34D4D),
+        0.35f to Color(0x14FFFFFF),
+        0.5f to Color(0x38FFFFFF),
+        0.65f to Color(0x14FFFFFF),
         1f to Color.Transparent,
         start = Offset(x - size.width * 0.5f, 0f),
         end = Offset(x + size.width * 0.5f, size.height),
     )
-    drawRect(band, blendMode = BlendMode.Plus)
+    drawRect(band)
 }
 
 @Composable

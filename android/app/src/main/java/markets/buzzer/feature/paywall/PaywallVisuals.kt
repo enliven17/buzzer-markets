@@ -31,7 +31,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Slow drifting up/down/neutral blobs behind the pass, faded into the page at the bottom. */
+/** Slow drifting greyscale blobs behind the pass, faded into the page at both edges so no seam shows. */
 @Composable
 fun Modifier.backdrop(): Modifier {
     val c = Buzzer.colors
@@ -42,10 +42,15 @@ fun Modifier.backdrop(): Modifier {
         val a = (p * 2 * PI).toFloat()
         fun blob(color: Color, cx: Float, cy: Float, r: Float) =
             drawCircle(Brush.radialGradient(listOf(color, Color.Transparent), Offset(cx, cy), r), r, Offset(cx, cy))
-        blob(c.up.copy(alpha = 0.22f), size.width * (0.25f + 0.15f * cos(a)), size.height * (0.3f + 0.1f * sin(a)), size.width * 0.6f)
-        blob(c.down.copy(alpha = 0.18f), size.width * (0.8f - 0.15f * sin(a)), size.height * (0.25f + 0.12f * cos(a)), size.width * 0.55f)
+        blob(c.label.copy(alpha = 0.10f), size.width * (0.25f + 0.15f * cos(a)), size.height * (0.3f + 0.1f * sin(a)), size.width * 0.6f)
+        blob(c.label.copy(alpha = 0.07f), size.width * (0.8f - 0.15f * sin(a)), size.height * (0.25f + 0.12f * cos(a)), size.width * 0.55f)
         blob(c.label.copy(alpha = 0.06f), size.width * 0.5f, size.height * (0.55f + 0.08f * sin(a * 2)), size.width * 0.7f)
-        drawRect(Brush.verticalGradient(0.35f to Color.Transparent, 0.92f to c.background, 1f to c.background))
+        // Overdraw by 2px past each edge: a fractional bottom row otherwise shows as a 1px seam.
+        val bleed = 2.dp.toPx()
+        drawRect(
+            Brush.verticalGradient(0f to c.background, 0.25f to Color.Transparent, 0.6f to Color.Transparent, 0.95f to c.background, startY = -bleed, endY = size.height + bleed),
+            topLeft = Offset(0f, -bleed), size = Size(size.width, size.height + bleed * 2),
+        )
     }
 }
 
@@ -71,7 +76,7 @@ fun ParticleBurst(trigger: Boolean, modifier: Modifier = Modifier) {
         parts.forEach { pt ->
             val d = reach * pt.speed * p
             val pos = center + Offset(cos(pt.angle) * d, sin(pt.angle) * d)
-            val color = if (pt.up) c.up else c.label
+            val color = if (pt.up) c.label else c.secondaryLabel
             drawCircle(color.copy(alpha = (1 - p) * 0.9f), pt.radius.dp.toPx() * (1 - p * 0.5f), pos)
         }
     }
@@ -96,16 +101,15 @@ fun BenefitIllustration(kind: Illo, modifier: Modifier = Modifier) {
                     for (i in 1..6) lineTo(w * i / 6f, h * (0.5f + 0.25f * sin(i * 1.3f + p * 3f)))
                 }
                 drawPath(path, c.label, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
-                drawCircle(c.down, 3.dp.toPx() * (0.8f + 0.4f * p), Offset(w * 0.86f, h * 0.2f))
             }
             Illo.Fast -> {
                 drawCircle(c.shadingDark, w * 0.42f, style = Stroke(3.dp.toPx()))
-                drawArc(c.up, -90f, 360f * p, false, Offset(w * 0.08f, h * 0.08f), Size(w * 0.84f, h * 0.84f), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+                drawArc(c.label, -90f, 360f * p, false, Offset(w * 0.08f, h * 0.08f), Size(w * 0.84f, h * 0.84f), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
             }
             Illo.Leverage -> (0..2).forEach { i ->
                 val bar = h * (0.25f + 0.25f * i) * (0.6f + 0.4f * p)
                 drawRoundRect(
-                    if (i == 2) c.up else c.label.copy(alpha = 0.35f + 0.25f * i),
+                    c.label.copy(alpha = 0.35f + 0.3f * i),
                     Offset(w * (0.08f + i * 0.32f), h - bar),
                     Size(w * 0.22f, bar),
                     androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),

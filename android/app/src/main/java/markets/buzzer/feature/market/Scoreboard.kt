@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import markets.buzzer.data.api.Game
 import markets.buzzer.data.api.Team
-import markets.buzzer.ui.components.LiveDot
+import markets.buzzer.ui.components.LiveTag
 import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.components.clockTime
 import markets.buzzer.ui.components.score
@@ -39,7 +38,7 @@ fun Scoreboard(g: Game, modifier: Modifier = Modifier) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Txt(if (g.state == "pre") "vs" else "${score(g.away.score)} - ${score(g.home.score)}", Buzzer.type.superTitle)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (g.live) LiveDot()
+                    if (g.live) LiveTag()
                     Txt(
                         when (g.state) { "in" -> g.clock; "post" -> "Final"; else -> clockTime(g.start) },
                         Buzzer.type.footnoteMedium,
@@ -59,7 +58,7 @@ fun Scoreboard(g: Game, modifier: Modifier = Modifier) {
 private fun TeamColumn(t: Team, modifier: Modifier) {
     val c = Buzzer.colors
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(teamColor(t.color) ?: c.shadingDark), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(teamColor(t.color) ?: c.shadingDark), contentAlignment = Alignment.Center) {
             t.logo?.let { AsyncImage(it, null, Modifier.size(32.dp)) }
         }
         Txt(t.abbr.ifBlank { t.name }, Buzzer.type.subheadMedium, maxLines = 1)

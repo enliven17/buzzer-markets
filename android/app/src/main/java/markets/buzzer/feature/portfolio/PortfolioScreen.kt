@@ -15,16 +15,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.remember
 import markets.buzzer.ui.components.DiscRefresh
 import markets.buzzer.ui.components.staggerIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -105,7 +102,7 @@ private fun HoldingRow(modifier: Modifier, h: Holding, busy: Boolean, enabled: B
         PlainDisc(56.dp)
         Column(Modifier.weight(1f)) {
             Txt(h.market?.question ?: "Market ${p.marketId}", t.subheadMedium, maxLines = 2)
-            Txt(String.format(Locale.US, "%.2f %s · margin %s", p.shares, side, usd(p.margin)), t.footnote, color = c.secondaryLabel)
+            Txt(String.format(Locale.US, "%.2f %s, margin %s", p.shares, side, usd(p.margin)), t.footnote, color = c.secondaryLabel)
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Txt(usd(h.value), t.subheadMedium)
@@ -119,11 +116,7 @@ private fun HoldingRow(modifier: Modifier, h: Holding, busy: Boolean, enabled: B
 private fun EmptyState(browse: () -> Unit) {
     val c = Buzzer.colors
     Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(
-            Modifier.size(84.dp).drawBehind {
-                drawCircle(c.border, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f))))
-            }.clip(CircleShape),
-        )
+        PlainDisc(84.dp, Modifier.graphicsLayer { alpha = 0.4f }, spin = false)
         Txt("No positions yet", Buzzer.type.title)
         Txt("Pick a market and make your first call.", Buzzer.type.subhead, color = c.secondaryLabel, align = TextAlign.Center)
         PrimaryButton("Browse markets", browse, large = false)

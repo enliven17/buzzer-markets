@@ -61,7 +61,7 @@ class GateViewModel(private val app: AppContainer) : ViewModel() {
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, Gate.Loading)
 
-    /** Featured price for the intro ticker; collecting also warms the market poll. */
+    /** Collected during the intro only to warm the market poll before Live opens. */
     val featured: StateFlow<Double?> = app.markets.markets.map { it?.firstOrNull()?.yesPrice }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -87,7 +87,7 @@ fun BuzzerRoot() {
     val motion = LocalMotion.current
     val vm = viewModel { GateViewModel(app) }
     val gate by vm.gate.collectAsStateWithLifecycle()
-    val featured by vm.featured.collectAsStateWithLifecycle()
+    vm.featured.collectAsStateWithLifecycle()
     var intro by remember { mutableStateOf(!app.introPlayed && !motion.reduced) }
     val preview = LocalPreview.current
     val screen = when {
@@ -110,7 +110,7 @@ fun BuzzerRoot() {
                 CompositionLocalProvider(LocalRootScope provides this) {
                     Box(Modifier.fillMaxSize()) {
                         when (s) {
-                            Gate.Intro -> IntroScreen(featured, ready = preview != null || gate != Gate.Loading) {
+                            Gate.Intro -> IntroScreen(ready = preview != null || gate != Gate.Loading) {
                                 app.introPlayed = true
                                 intro = false
                             }

@@ -136,7 +136,7 @@ fun PaywallScreen(owner: String) {
                 Txt("One time. Each step asks your wallet to approve.", t.subhead, color = c.secondaryLabel)
                 Spacer(Modifier.height(16.dp))
                 SetupSteps(r, ui.step)
-                r?.let { Txt("Wallet ${usd(it.chain.walletUsd)} · Trading balance ${usd(it.account.balance)}", t.footnote, Modifier.padding(top = 12.dp), color = c.secondaryLabel) }
+                r?.let { Txt("Wallet ${usd(it.chain.walletUsd)}, trading balance ${usd(it.account.balance)}", t.footnote, Modifier.padding(top = 12.dp), color = c.secondaryLabel) }
                 Spacer(Modifier.height(24.dp))
             }
         }

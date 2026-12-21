@@ -17,7 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import markets.buzzer.data.api.Game
 import markets.buzzer.data.api.Team
-import markets.buzzer.ui.components.LiveDot
+import markets.buzzer.ui.components.LiveTag
 import markets.buzzer.ui.components.ReplayChip
 import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.components.clockTime
@@ -41,14 +41,13 @@ private fun GameTile(g: Game, onClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (g.live) LiveDot()
             val status = when (g.state) {
                 "in" -> g.clock
                 "post" -> "Final"
                 else -> clockTime(g.start)
             }
-            Txt(if (g.key.startsWith("replay:")) status else "${g.leagueName} · $status", Buzzer.type.footnote, Modifier.weight(1f, fill = false), color = c.secondaryLabel, maxLines = 1)
-            if (g.key.startsWith("replay:")) ReplayChip()
+            Txt(if (g.key.startsWith("replay:")) status else "${g.leagueName} $status", Buzzer.type.footnote, Modifier.weight(1f, fill = false), color = c.secondaryLabel, maxLines = 1)
+            if (g.key.startsWith("replay:")) ReplayChip() else if (g.live) LiveTag()
         }
         TeamLine(g.away, g.state != "pre")
         TeamLine(g.home, g.state != "pre")

@@ -1,7 +1,6 @@
 package markets.buzzer.feature.onboarding
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,13 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import markets.buzzer.ui.components.AreaChart
 import markets.buzzer.ui.components.CheckBadge
 import markets.buzzer.ui.components.DeltaChip
-import markets.buzzer.ui.components.LiveDot
+import markets.buzzer.ui.components.LiveTag
 import markets.buzzer.ui.components.PlainDisc
 import markets.buzzer.ui.components.RollingText
 import markets.buzzer.ui.components.Txt
@@ -77,8 +76,8 @@ fun MovingPriceDemo() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            LiveDot()
-            Txt("NBA · Q3 4:12", Buzzer.type.footnote, color = c.secondaryLabel)
+            Txt("NBA, Q3 4:12", Buzzer.type.footnote, color = c.secondaryLabel)
+            LiveTag()
         }
         Txt("Home side wins tonight?", Buzzer.type.bodyMedium)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -105,11 +104,7 @@ private fun SportDisc(label: String, on: Boolean, onClick: () -> Unit) {
     val c = Buzzer.colors
     Column(Modifier.pressable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
-            Box(
-                Modifier
-                    .border(2.dp, if (on) c.label else c.background, CircleShape)
-                    .padding(4.dp),
-            ) { PlainDisc(96.dp, spin = on) }
+            Box(Modifier.padding(4.dp).graphicsLayer { alpha = if (on) 1f else 0.45f }) { PlainDisc(96.dp, spin = on) }
             if (on) CheckBadge(Modifier.align(Alignment.TopEnd))
         }
         Spacer(Modifier.height(8.dp))

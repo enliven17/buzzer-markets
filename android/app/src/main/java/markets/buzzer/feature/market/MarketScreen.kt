@@ -100,7 +100,8 @@ fun MarketScreen(owner: String, route: MarketRoute, back: () -> Unit) {
             Txt(m.question, Buzzer.type.largeTitle)
             game?.let { Scoreboard(it) }
             val points = remember(m.history) { downsample(m.history.map { it.p } + m.yesPrice) }
-            AreaChart(points, Modifier.fillMaxWidth().height(180.dp))
+            // A flat series is just a rule across the page; show the chart only once the price has moved.
+            if (points.distinct().size > 1) AreaChart(points, Modifier.fillMaxWidth().height(180.dp))
             Stats(m)
             Pulse(m)
             if (m.summary.isNotBlank()) Txt(m.summary, Buzzer.type.subhead, color = c.secondaryLabel)
@@ -164,7 +165,7 @@ private fun Playbar(m: Market, enabled: Boolean, onPick: (String) -> Unit) = Buz
             .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(32.dp))
+            .clip(RoundedCornerShape(22.dp)) // concentric with the 14dp buttons inside, never a capsule
             .background(Color(0xCC020202))
             .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

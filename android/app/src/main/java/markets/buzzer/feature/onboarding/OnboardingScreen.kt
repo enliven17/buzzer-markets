@@ -31,7 +31,7 @@ import markets.buzzer.LocalApp
 import markets.buzzer.LocalSender
 import markets.buzzer.ui.components.ErrorLine
 import markets.buzzer.ui.components.Header
-import markets.buzzer.ui.components.PageDots
+import markets.buzzer.ui.components.PageCount
 import markets.buzzer.ui.components.PlainDisc
 import markets.buzzer.ui.components.PrimaryButton
 import markets.buzzer.ui.components.Txt
@@ -100,7 +100,7 @@ fun OnboardingScreen(resume: Boolean) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            PageDots(PAGES, pager.currentPage)
+            PageCount(PAGES, pager.currentPage)
             Spacer(Modifier.height(4.dp))
             ErrorLine(state.error)
             PrimaryButton(

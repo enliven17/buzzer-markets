@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -79,11 +78,11 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Small round check badge used on selected discs and finished steps. */
+/** Small rounded-square check badge used on selected discs and finished steps. */
 @Composable
 fun CheckBadge(modifier: Modifier = Modifier, fill: Color = Buzzer.colors.label, mark: Color = Buzzer.colors.background) {
     Canvas(modifier.size(24.dp)) {
-        drawCircle(fill)
+        drawRoundRect(fill, cornerRadius = androidx.compose.ui.geometry.CornerRadius(7.dp.toPx()))
         val p = Path().apply {
             moveTo(size.width * 0.3f, size.height * 0.52f)
             lineTo(size.width * 0.44f, size.height * 0.66f)
@@ -100,12 +99,12 @@ fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect:
     val index = options.indexOf(selected).coerceAtLeast(0)
     val pos = animateFloatAsState(index.toFloat(), spring(stiffness = 500f, dampingRatio = 0.8f), label = "seg")
     val fill by animateColorAsState(tint(selected) ?: c.background, spring(stiffness = 500f), label = "segFill")
-    BoxWithConstraints(modifier.clip(CircleShape).background(c.shading).padding(4.dp)) {
+    BoxWithConstraints(modifier.clip(RoundedCornerShape(16.dp)).background(c.shading).padding(4.dp)) {
         val w = maxWidth / options.size
-        Box(Modifier.width(w).height(40.dp).graphicsLayer { translationX = pos.value * w.toPx() }.clip(CircleShape).background(fill))
+        Box(Modifier.width(w).height(40.dp).graphicsLayer { translationX = pos.value * w.toPx() }.clip(RoundedCornerShape(12.dp)).background(fill))
         Row {
             options.forEach { o ->
-                Box(Modifier.weight(1f).height(40.dp).clip(CircleShape).pressable { onSelect(o) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).pressable { onSelect(o) }, contentAlignment = Alignment.Center) {
                     Txt(label(o), Buzzer.type.subheadMedium, color = if (o == selected) c.label else c.secondaryLabel)
                 }
             }
@@ -113,15 +112,7 @@ fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect:
     }
 }
 
-/** Dot used in page indicators. */
+/** Page position as words, "1 of 4": no dots. */
 @Composable
-fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
-    val c = Buzzer.colors
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        repeat(count) { i ->
-            Canvas(Modifier.size(if (i == current) 18.dp else 6.dp, 6.dp)) {
-                drawLine(if (i == current) c.label else c.shadingDark, Offset(3.dp.toPx(), size.height / 2), Offset(size.width - 3.dp.toPx(), size.height / 2), 6.dp.toPx(), StrokeCap.Round)
-            }
-        }
-    }
-}
+fun PageCount(count: Int, current: Int, modifier: Modifier = Modifier) =
+    Txt("${current + 1} of $count", Buzzer.type.footnoteMedium, modifier, color = Buzzer.colors.secondaryLabel)

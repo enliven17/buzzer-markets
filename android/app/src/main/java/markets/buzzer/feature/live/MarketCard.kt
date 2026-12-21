@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,7 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import markets.buzzer.ui.components.Chip
-import markets.buzzer.ui.components.LiveDot
+import markets.buzzer.ui.components.LiveTag
 import markets.buzzer.ui.components.priceFlash
 import markets.buzzer.ui.components.shared
 import markets.buzzer.ui.components.ReplayChip
@@ -49,14 +48,14 @@ fun MarketCard(card: FeedCard, modifier: Modifier = Modifier, onOpen: (side: Str
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.size(24.dp).clip(CircleShape).background(c.shading)) {
+            Box(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).background(c.shading)) {
                 g?.home?.logo?.let { AsyncImage(it, null, Modifier.size(24.dp)) }
             }
             Txt(g?.leagueName ?: m.category.replaceFirstChar { it.uppercase() }, t.subheadMedium, maxLines = 1)
             when {
                 g?.live == true -> {
-                    Txt("${g.clock} · ${score(g.away.score)}-${score(g.home.score)}", t.footnote, color = c.tertiaryLabel, maxLines = 1)
-                    LiveDot()
+                    Txt("${g.clock}, ${score(g.away.score)}-${score(g.home.score)}", t.footnote, color = c.tertiaryLabel, maxLines = 1)
+                    LiveTag()
                     if (card.replay) ReplayChip()
                 }
                 card.replay -> ReplayChip()
@@ -78,7 +77,7 @@ fun MarketCard(card: FeedCard, modifier: Modifier = Modifier, onOpen: (side: Str
             TeamDisc(g?.away, g?.home, modifier = Modifier.shared("disc-${m.id}"), momentum = card.momentum)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Txt(m.question, t.bodyMedium, maxLines = 2)
-                Txt("${usd(m.volume)} vol · closes ${clockTime(m.closeTime)}", t.subhead, color = c.secondaryLabel, maxLines = 1)
+                Txt("${usd(m.volume)} vol, closes ${clockTime(m.closeTime)}", t.subhead, color = c.secondaryLabel, maxLines = 1)
             }
             Column(Modifier.padding(end = 8.dp).priceFlash(p).padding(4.dp), horizontalAlignment = Alignment.End) {
                 RollingText(pct(p), p, t.title, Modifier.shared("price-${m.id}", bounds = true))

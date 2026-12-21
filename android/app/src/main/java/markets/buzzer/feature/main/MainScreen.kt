@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -100,19 +100,19 @@ fun MainScreen(owner: String) {
 private fun Scoped(scope: AnimatedVisibilityScope, content: @Composable () -> Unit) =
     CompositionLocalProvider(LocalNavScope provides scope, content = content)
 
-/** Text tabs on a shading capsule; the selected tab gets the background pill. */
+/** Text tabs on a shading panel; the selected tab gets a background tile. */
 @Composable
 private fun TabBar(selected: Int, onSelect: (Int) -> Unit) {
     val c = Buzzer.colors
     Box(Modifier.fillMaxWidth().background(c.background).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp)) {
         Row(
-            Modifier.fillMaxWidth().clip(CircleShape).background(c.shading).padding(4.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.shading).padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             tabs.forEachIndexed { i, t ->
                 val on = i == selected
                 Box(
-                    Modifier.weight(1f).height(44.dp).clip(CircleShape).background(if (on) c.background else Color.Transparent).pressable { onSelect(i) },
+                    Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).background(if (on) c.background else Color.Transparent).pressable { onSelect(i) },
                     contentAlignment = Alignment.Center,
                 ) { Txt(t.label, Buzzer.type.subheadMedium, color = if (on) c.label else c.secondaryLabel) }
             }

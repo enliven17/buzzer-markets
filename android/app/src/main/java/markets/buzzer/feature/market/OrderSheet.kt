@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -49,7 +49,7 @@ fun OrderSheet(market: Market, order: OrderUi, balance: Double?, vm: MarketViewM
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
         containerColor = c.background,
         tonalElevation = 0.dp,
-        dragHandle = { Box(Modifier.padding(top = 12.dp).size(36.dp, 5.dp).clip(CircleShape).background(c.shadingDark)) },
+        dragHandle = { Spacer(Modifier.height(12.dp)) },
     ) {
         val yes = order.side == "yes"
         val p = if (yes) market.yesPrice else 1 - market.yesPrice
@@ -95,7 +95,7 @@ fun OrderSheet(market: Market, order: OrderUi, balance: Double?, vm: MarketViewM
             ErrorLine(order.error)
             if (short) ErrorLine("Not enough balance. Add funds from your trading setup.")
             PrimaryButton(
-                text = "Buy ${if (yes) "Yes" else "No"} · ${usd(order.margin)}",
+                text = "Buy ${if (yes) "Yes" else "No"} for ${usd(order.margin)}",
                 onClick = onBuy,
                 loading = order.placing,
                 enabled = order.margin > 0 && !short && order.quote?.tradingOpen != false,
