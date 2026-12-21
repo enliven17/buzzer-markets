@@ -12,9 +12,11 @@ import markets.buzzer.data.api.BuzzerApi
 import markets.buzzer.data.api.TxRequest
 import markets.buzzer.data.chain.ChainReader
 import markets.buzzer.data.wallet.Trader
+import markets.buzzer.data.wallet.Wallet
+import markets.buzzer.data.wallet.WalletOps
 
 /** Wallet account, pass and the resumable setup chain. */
-class AccountRepo(private val api: BuzzerApi, private val chain: ChainReader, private val trader: Trader) {
+class AccountRepo(private val api: BuzzerApi, private val chain: ChainReader, private val trader: Trader, private val wallet: Wallet) {
     private val _readiness = MutableStateFlow<Readiness?>(null)
     val readiness: StateFlow<Readiness?> = _readiness.asStateFlow()
     private val running = Mutex()
@@ -28,6 +30,14 @@ class AccountRepo(private val api: BuzzerApi, private val chain: ChainReader, pr
         return r
     }
 
+    /** Pass terms for the membership sheet; kept from the last read so the price never flickers. */
+    private val _terms = MutableStateFlow<markets.buzzer.data.chain.ChainState?>(null)
+    val terms: StateFlow<markets.buzzer.data.chain.ChainState?> = _terms.asStateFlow()
+
+    suspend fun loadTerms() {
+        if (_terms.value == null) _terms.value = chain.terms()
+    }
+
     fun clear() {
         _readiness.value = null
     }
@@ -37,33 +47,61 @@ class AccountRepo(private val api: BuzzerApi, private val chain: ChainReader, pr
         waitFor(owner) { it.chain.walletUsd > 0 }
     }
 
-    /** Runs every unfinished step up to [until]; safe to call again after a failure. */
-    suspend fun runSetup(sender: ActivityResultSender, owner: String, periods: Int = 1, until: Step = Step.Delegate, onStep: (Step?) -> Unit) =
-        running.withLock {
-            this.periods = periods
-            try {
-                for (step in Step.entries.takeWhile { it.ordinal <= until.ordinal }) {
-                    if (refresh(owner).done(step)) continue
-                    onStep(step)
-                    execute(sender, owner, step, periods)
-                    waitFor(owner) { it.done(step) }
-                }
-            } finally {
-                onStep(null)
+    /**
+     * Connects if needed and runs every unfinished step in ONE wallet session, then [then] (for example the bet that
+     * started it) in the same session. Each step is confirmed on chain before the next. Safe to call again after a
+     * failure: finished steps are skipped. The faucet needs no wallet, so it runs first when the owner is known.
+     */
+    suspend fun runSetup(
+        sender: ActivityResultSender,
+        owner: String?,
+        periods: Int = 1,
+        onStep: (Step?) -> Unit,
+        then: (suspend WalletOps.() -> Unit)? = null,
+    ) = running.withLock {
+        this.periods = periods
+        try {
+            if (owner != null && !refresh(owner).done(Step.Faucet)) {
+                onStep(Step.Faucet)
+                faucet(owner)
             }
+            onStep(if (owner == null) Step.Connect else null)
+            wallet.session(sender) {
+                for (step in Step.entries) {
+                    if (refresh(this.owner).done(step)) continue
+                    onStep(step)
+                    execute(this, step, periods)
+                    waitFor(this.owner) { it.done(step) }
+                    if (readiness.value?.done(step) != true) throw ApiException("${step.label} has not confirmed yet. Try again in a moment.")
+                }
+                then?.invoke(this)
+            }
+        } finally {
+            onStep(null)
         }
+    }
 
-    private suspend fun execute(sender: ActivityResultSender, owner: String, step: Step, periods: Int) {
+    /** Buys or extends the pass by [periods] in one session. */
+    suspend fun extend(sender: ActivityResultSender, periods: Int) = running.withLock {
+        wallet.session(sender) {
+            with(trader) { submit(TxRequest("pass", owner, amount = periods.toDouble())) }
+            refresh(owner)
+        }
+    }
+
+    private suspend fun execute(ops: WalletOps, step: Step, periods: Int) = with(trader) {
+        val owner = ops.owner
         when (step) {
+            Step.Connect -> Unit
             Step.Faucet -> api.faucet(owner)
-            Step.Init -> trader.run(sender, TxRequest("init", owner))
+            Step.Init -> ops.submit(TxRequest("init", owner))
             Step.Deposit -> {
                 val amount = readiness.value?.depositAmount() ?: 0.0
                 if (amount <= 0) throw ApiException("Not enough test funds to deposit. Get test funds first.")
-                trader.run(sender, TxRequest("deposit", owner, amount = amount))
+                ops.submit(TxRequest("deposit", owner, amount = amount))
             }
-            Step.Pass -> trader.run(sender, TxRequest("pass", owner, amount = periods.toDouble()))
-            Step.Delegate -> trader.run(sender, TxRequest("delegate", owner))
+            Step.Pass -> ops.submit(TxRequest("pass", owner, amount = periods.toDouble()))
+            Step.Delegate -> ops.submit(TxRequest("delegate", owner))
         }
     }
 

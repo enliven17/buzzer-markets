@@ -6,6 +6,7 @@ import kotlin.math.floor
 
 /** One-time trading setup, in the order the program needs it. */
 enum class Step(val label: String) {
+    Connect("Connect wallet"),
     Faucet("Get test funds"),
     Init("Create trading account"),
     Deposit("Deposit funds"),
@@ -22,6 +23,7 @@ data class Readiness(val account: Account, val chain: ChainState, val periods: I
     private val walletNeed get() = (if (deposited) 0.0 else 1.0) + (if (hasPass) 0.0 else passCost)
 
     fun done(step: Step): Boolean = when (step) {
+        Step.Connect -> true
         Step.Faucet -> walletNeed == 0.0 || chain.walletUsd >= walletNeed
         Step.Init -> account.exists
         Step.Deposit -> deposited

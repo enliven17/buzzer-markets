@@ -27,6 +27,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = (application as BuzzerApplication).container
+        // Wallet sessions wait for this activity to be resumed before associating.
+        app.wallet.lifecycle = lifecycle
         val preview = if (BuildConfig.DEBUG) intent.getStringExtra("preview") else null
         setContent {
             BuzzerTheme {
@@ -35,5 +37,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        val app = (application as BuzzerApplication).container
+        if (app.wallet.lifecycle === lifecycle) app.wallet.lifecycle = null
+        super.onDestroy()
     }
 }
