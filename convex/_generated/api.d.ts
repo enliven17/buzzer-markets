@@ -21,6 +21,8 @@ import type * as live from "../live.js";
 import type * as liveData from "../liveData.js";
 import type * as markets from "../markets.js";
 import type * as oracle from "../oracle.js";
+import type * as push from "../push.js";
+import type * as pushSend from "../pushSend.js";
 import type * as stats from "../stats.js";
 import type * as tick from "../tick.js";
 
@@ -44,6 +46,8 @@ declare const fullApi: ApiFromModules<{
   liveData: typeof liveData;
   markets: typeof markets;
   oracle: typeof oracle;
+  push: typeof push;
+  pushSend: typeof pushSend;
   stats: typeof stats;
   tick: typeof tick;
 }>;

@@ -150,6 +150,17 @@ export default defineSchema({
   /** AI one-liners explaining big live price moves. */
   pulses: defineTable({ marketId: v.id("markets"), t: v.number(), from: v.number(), to: v.number(), note: v.string() }).index("by_market_t", ["marketId", "t"]),
 
+  /** Web Push subscriptions and the markets each one wants a kickoff alert for. */
+  pushSubs: defineTable({
+    endpoint: v.string(),
+    p256dh: v.string(),
+    auth: v.string(),
+    marketIds: v.array(v.id("markets")),
+    /** Markets already alerted, so a sub never gets the same kickoff twice. */
+    notified: v.optional(v.array(v.id("markets"))),
+    createdAt: v.number(),
+  }).index("by_endpoint", ["endpoint"]),
+
   /** Traded notional per UTC day (unix seconds of the day start), kept as trades are indexed. */
   volumeDays: defineTable({ day: v.number(), volume: v.number(), trades: v.number() }).index("by_day", ["day"]),
 });

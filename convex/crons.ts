@@ -12,5 +12,7 @@ crons.interval("expire API counters and nonces", { minutes: 5 }, internal.apiAge
 crons.interval("oracle and audit", { minutes: 5 }, internal.oracle.run, {});
 crons.interval("creator", { minutes: 15 }, internal.creator.run, {});
 crons.interval("live oracle", { minutes: 1 }, internal.live.run, {});
+// V8 mutation; schedules the Node sender only when a followed game has kicked off.
+crons.interval("kickoff alerts", { minutes: 1 }, internal.push.kickoffs, {});
 
 export default crons;

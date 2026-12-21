@@ -23,6 +23,7 @@
   "dependencies": {
     "@gsap/react": "^2.1.2",
     "@noble/curves": "^1.9.7",
+    "@phosphor-icons/react": "^2.1.10",
     "@solana/spl-token": "^0.4.15",
     "@solana/wallet-adapter-base": "^0.9.28",
     "@solana/wallet-adapter-phantom": "^0.9.30",
@@ -42,7 +43,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^2.6.1",
-    "@phosphor-icons/react": "^2.1.10"
+    "web-push": "^3.6.7"
   },
   "overrides": {
     "@solflare-wallet/sdk": {
@@ -78,6 +79,7 @@
     "@types/node": "^22.10.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
     "autoprefixer": "^10.6.2",
     "eslint": "^9.39.0",
     "eslint-config-next": "16.4.6",

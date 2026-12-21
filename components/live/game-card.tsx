@@ -5,6 +5,7 @@ import { ViewTransition } from "react";
 
 import { DeltaChip } from "@/components/ui/delta-chip";
 import { Disc } from "@/components/ui/disc";
+import { KickoffBell } from "@/components/ui/kickoff-bell";
 import { LiveDot } from "@/components/ui/live-dot";
 import { LocalTime } from "@/components/ui/local-time";
 import { LeagueLogo } from "@/components/ui/league-logo";
@@ -55,6 +56,7 @@ export function GameCard({ game, initialMarket }: { game: Game; initialMarket: M
             </>
           )}
         </span>
+        {game.state === "pre" && !replay && <KickoffBell marketId={game.marketId} className="-my-6 -mr-8" />}
       </header>
 
       <div className="relative px-20">

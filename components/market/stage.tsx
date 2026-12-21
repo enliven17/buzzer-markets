@@ -4,6 +4,7 @@ import { ViewTransition } from "react";
 
 import { useMomentumSpin } from "@/components/landing/hero-disc";
 import { Disc } from "@/components/ui/disc";
+import { KickoffBell } from "@/components/ui/kickoff-bell";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { ReplayChip } from "@/components/ui/replay-chip";
 import { chanceTicker, formatSignedPts } from "@/lib/format";
@@ -21,7 +22,10 @@ export function MarketStage({ game, gameId, question, price, delta, replay, late
         <Disc home={game?.home} away={game?.away} rotorRef={rotor} className="w-[112px] drop-shadow-[0_16px_24px_rgb(0_0_0/.25)] sm:w-[176px]" />
       </ViewTransition>
       <div className="flex min-w-0 flex-col gap-8">
-        <h1 className="subhead-semibold line-clamp-2 text-secondary-label-aa">{question}</h1>
+        <div className="flex items-start gap-8">
+          <h1 className="subhead-semibold line-clamp-2 flex-1 text-secondary-label-aa">{question}</h1>
+          {game?.state === "pre" && !replay && <KickoffBell marketId={gameId} className="-my-6" />}
+        </div>
         <div className="flex items-baseline gap-12" aria-live="off">
           <ViewTransition name={`price-${gameId}`} share="morph" default="none">
             <NumberTicker {...chanceTicker(price)} suffix="%" className="text-[clamp(52px,9vw,104px)] font-medium leading-[0.9] tracking-[-0.06em]" />
