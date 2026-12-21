@@ -109,13 +109,6 @@ export const REPLAY_NOTE = "A finished game playing back from the real play-by-p
 
 export const isLive = (g: Pick<Game, "state">) => g.state === "in";
 
-/** Short league badge for the 24px avatar. */
-export function leagueBadge(g: Pick<Game, "leagueName">): string {
-  const words = g.leagueName.split(/\s+/).filter(Boolean);
-  if (words.length > 1) return words.map((w) => w[0]).join("").slice(0, 2);
-  return g.leagueName.slice(0, 3);
-}
-
 export function scoreLine(g: Pick<Game, "home" | "away">): string {
   return `${g.away.abbr} ${g.away.score}  ${g.home.abbr} ${g.home.score}`;
 }

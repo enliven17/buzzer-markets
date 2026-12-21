@@ -1,5 +1,6 @@
 import { ViewTransition } from "react";
 
+import { LeagueLogo } from "@/components/ui/league-logo";
 import { Disc } from "@/components/ui/disc";
 import { LiveDot } from "@/components/ui/live-dot";
 import { type Game, isLive, type Team } from "@/lib/games";
@@ -40,6 +41,7 @@ export function Scoreboard({ game }: { game: Game }) {
   return (
     <section aria-label="Scoreboard" className="flex flex-col gap-16 rounded-20 bg-secondary-background-dark px-20 py-16">
       <div className="flex items-center gap-8">
+        <LeagueLogo league={game.league} name="" />
         <span className="subhead-semibold">{game.leagueName}</span>
         <span className="footnote tabular text-secondary-label-aa">{game.clock}</span>
         {live && <LiveDot />}

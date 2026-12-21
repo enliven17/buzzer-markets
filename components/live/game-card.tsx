@@ -7,13 +7,14 @@ import { DeltaChip } from "@/components/ui/delta-chip";
 import { Disc } from "@/components/ui/disc";
 import { LiveDot } from "@/components/ui/live-dot";
 import { LocalTime } from "@/components/ui/local-time";
+import { LeagueLogo } from "@/components/ui/league-logo";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { ReplayChip } from "@/components/ui/replay-chip";
 import { useFlash } from "@/hooks/use-flash";
 import { useMarketDetail } from "@/hooks/use-games";
 import { useLivePrice } from "@/hooks/use-live-price";
-import { formatCents, formatUsdCompact } from "@/lib/format";
-import { type Game, isLive, isReplayMarket, leagueBadge } from "@/lib/games";
+import { chanceTicker, formatCents, formatUsdCompact } from "@/lib/format";
+import { type Game, isLive, isReplayMarket } from "@/lib/games";
 import type { Market } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -32,9 +33,7 @@ export function GameCard({ game, initialMarket }: { game: Game; initialMarket: M
   return (
     <article className="group relative rounded-24 bg-secondary-background-dark transition-[transform,box-shadow] duration-500 [transition-timing-function:cubic-bezier(.22,1,.36,1)] md:rounded-32 md:hover:-translate-y-4 md:hover:shadow-long">
       <header className="flex min-h-48 items-center gap-8 px-20 py-12">
-        <span aria-hidden className="footnote-semibold flex h-24 w-24 items-center justify-center rounded-12 bg-shading text-[9px]">
-          {leagueBadge(game)}
-        </span>
+        <LeagueLogo league={game.league} name="" />
         <span className="subhead-semibold truncate">{game.leagueName}</span>
         <span className="footnote tabular text-secondary-label-aa">{live || game.state === "post" ? game.clock : <LocalTime t={game.start} />}</span>
         {live && <LiveDot />}
@@ -68,7 +67,7 @@ export function GameCard({ game, initialMarket }: { game: Game; initialMarket: M
           </div>
           <div className="mr-7 flex shrink-0 flex-col items-end gap-2">
             <ViewTransition name={`price-${game.marketId}`} share="morph" default="none">
-              <NumberTicker value={price * 100} suffix="%" className="title" />
+              <NumberTicker {...chanceTicker(price)} suffix="%" className="title" />
             </ViewTransition>
             <DeltaChip value={delta} flash={flash} className="-mr-8" />
           </div>
