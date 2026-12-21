@@ -57,6 +57,7 @@ export function candidateFor(g: Game, now: number, feedP?: number): Candidate | 
       g.league.sport === "tennis"
         ? "Prices move live with the game. Trading stops at the final whistle."
         : "Prices move live with the game. Trading stops when regulation ends. Added time and overtime have their own market.",
+      "Leveraged positions close at the market price when trading stops; plain positions are held to the result.",
       "If the game is postponed beyond 72 hours or cancelled, the market resolves INVALID and pays the final mark.",
     ],
     resolution: spec,
