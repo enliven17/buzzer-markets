@@ -1,0 +1,92 @@
+package markets.buzzer.feature.live
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import markets.buzzer.ui.components.Chip
+import markets.buzzer.ui.components.LiveDot
+import markets.buzzer.ui.components.PlainDisc
+import markets.buzzer.ui.components.ReplayChip
+import markets.buzzer.ui.components.RollingText
+import markets.buzzer.ui.components.TeamDisc
+import markets.buzzer.ui.components.Txt
+import markets.buzzer.ui.components.cents
+import markets.buzzer.ui.components.clockTime
+import markets.buzzer.ui.components.delta
+import markets.buzzer.ui.components.pct
+import markets.buzzer.ui.components.pressable
+import markets.buzzer.ui.components.score
+import markets.buzzer.ui.components.usd
+import markets.buzzer.ui.theme.Buzzer
+
+/** Feed article: header row, disc card, Yes/No price chips. */
+@Composable
+fun MarketCard(card: FeedCard, onOpen: (side: String?) -> Unit) {
+    val c = Buzzer.colors
+    val t = Buzzer.type
+    val m = card.market
+    val g = card.game
+    // The live model price follows the game; fall back to the last traded price.
+    val p = m.yesPrice
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.heightIn(min = 48.dp).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(Modifier.size(24.dp).clip(CircleShape).background(c.shading)) {
+                g?.home?.logo?.let { AsyncImage(it, null, Modifier.size(24.dp)) }
+            }
+            Txt(g?.leagueName ?: m.category.replaceFirstChar { it.uppercase() }, t.subheadMedium, maxLines = 1)
+            when {
+                g?.live == true -> {
+                    Txt("${g.clock} · ${score(g.away.score)}-${score(g.home.score)}", t.footnote, color = c.tertiaryLabel, maxLines = 1)
+                    LiveDot()
+                    if (card.replay) ReplayChip()
+                }
+                card.replay -> ReplayChip()
+                g != null && g.state == "pre" -> Txt("Starts ${clockTime(g.start)}", t.footnote, color = c.tertiaryLabel)
+                g?.state == "post" -> Txt("Final", t.footnote, color = c.tertiaryLabel)
+            }
+        }
+        Row(
+            Modifier
+                .padding(horizontal = 20.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(c.shading)
+                .pressable { onOpen(null) }
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (g != null) TeamDisc(g.away, g.home) else PlainDisc()
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Txt(m.question, t.bodyMedium, maxLines = 2)
+                Txt("${usd(m.volume)} vol · closes ${clockTime(m.closeTime)}", t.subhead, color = c.secondaryLabel, maxLines = 1)
+            }
+            Column(Modifier.padding(end = 8.dp), horizontalAlignment = Alignment.End) {
+                RollingText(pct(p), p, t.title)
+                Txt(delta(m.change24h), t.footnoteMedium, color = if (m.change24h >= 0) c.upText else c.downText)
+            }
+        }
+        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("Yes ${cents(p)}", c.upTint, c.upText, onClick = { onOpen("yes") })
+            Chip("No ${cents(1 - p)}", c.downTint, c.downText, onClick = { onOpen("no") })
+        }
+    }
+}
