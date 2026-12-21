@@ -14,8 +14,19 @@ enum class Step(val label: String) {
     Delegate("Enable live trading"),
 }
 
+/** Mirrors the program's pass_discount_bps: 3 months 10%, 6 months 15%, a year 20%. */
+fun passDiscountPct(periods: Int): Int = when {
+    periods >= 12 -> 20
+    periods >= 6 -> 15
+    periods >= 3 -> 10
+    else -> 0
+}
+
+/** What buy_pass charges for [periods] at [price] per period, in USD. */
+fun passTotal(price: Double, periods: Int): Double = price * periods * (100 - passDiscountPct(periods)) / 100
+
 data class Readiness(val account: Account, val chain: ChainState, val periods: Int = 1) {
-    private val passCost get() = (chain.passPrice ?: 0.0) * periods
+    private val passCost get() = passTotal(chain.passPrice ?: 0.0, periods)
     val hasPass get() = chain.hasPass()
     private val deposited get() = account.deposited > 0
 

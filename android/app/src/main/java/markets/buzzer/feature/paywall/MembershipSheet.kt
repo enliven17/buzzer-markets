@@ -1,5 +1,7 @@
 package markets.buzzer.feature.paywall
 
+import markets.buzzer.data.passDiscountPct
+import markets.buzzer.data.passTotal
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -104,7 +106,7 @@ fun MembershipSheet(order: PendingOrder?, onDismiss: () -> Unit, onPlaced: () ->
             Box(Modifier.fillMaxWidth().backdrop().padding(horizontal = 20.dp, vertical = 16.dp)) {
                 PassCard(
                     owner = ui.owner.orEmpty(),
-                    price = price?.times(ui.periods),
+                    price = price?.let { passTotal(it, ui.periods) },
                     period = periodLabel(ui.periods, ui.passSecs),
                     active = active,
                     expires = r?.chain?.passExpires,
@@ -159,6 +161,7 @@ private fun PlanTiles(periods: Int, passSecs: Long?, onPick: (Int) -> Unit) {
             ) {
                 Txt("$p", Buzzer.type.superTitle, color = ink)
                 Txt(periodLabel(p, passSecs).substringAfter(' '), Buzzer.type.footnoteMedium, color = ink.copy(alpha = 0.7f))
+                if (passDiscountPct(p) > 0) Txt("-${passDiscountPct(p)}%", Buzzer.type.footnoteMedium, color = if (on) ink else c.up)
             }
         }
     }
