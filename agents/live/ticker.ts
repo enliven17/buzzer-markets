@@ -7,7 +7,7 @@ import { ix } from "../../lib/buzzer";
 import { cdf } from "../../lib/buzzer/math";
 import { erConnection, fetchMarket, sendIxs } from "../../lib/buzzer/server";
 import { Game, LEAGUES, feedWinProbability, scoreboard } from "./feed";
-import { fairProbability, targetZ } from "./model";
+import { addedTimeProbability, fairProbability, targetZ } from "./model";
 import { replayData, replayGameAt } from "./replay";
 
 export interface TickMarket {
@@ -16,6 +16,10 @@ export interface TickMarket {
   eventId: string;
   /** Set for replays: the game plays back from `start` over `duration` seconds. */
   replay?: { start: number; duration: number };
+  /** Unset: P(home wins), halts when regulation ends. Late markets halt at the final whistle. */
+  market?: "added-time" | "overtime";
+  /** The market's rules promise a halt when regulation ends. Unset for markets created before that rule. */
+  regulationHalt?: boolean;
 }
 
 export interface TickResult {
@@ -32,6 +36,9 @@ export interface TickResult {
 const MIN_MOVE = 0.004;
 /** Re-send even without a move so the price never sits stale for long. */
 const HEARTBEAT_SECS = 60;
+
+/** Main markets halt when regulation ends (added time and OT are their own bet); late markets at the final whistle. */
+export const shouldHalt = (m: Pick<TickMarket, "market" | "regulationHalt">, g: Game) => g.state === "post" || (!m.market && !!m.regulationHalt && !!g.regulationOver);
 
 const gameKey = (m: TickMarket) => (m.replay ? `replay:${m.league}:${m.eventId}:${m.replay.start}` : `${m.league}:${m.eventId}`);
 
@@ -70,14 +77,14 @@ export async function tickMarkets(oracle: Keypair, markets: TickMarket[], now = 
         continue;
       }
       const from = cdf(live.account.z);
-      const halt = game.state === "post";
+      const halt = shouldHalt(m, game);
       if (game.state === "pre" && !halt) {
         out.push({ chainId: m.chainId, game, from, skipped: "pre-game" });
         continue;
       }
-      const feedP = m.replay ? game.live.feedHomeWin : game.state === "in" ? await feedWinProbability(game) : undefined;
-      const fair = fairProbability({ ...game.live, feedHomeWin: feedP });
-      // At the final whistle the model is ~0/1: pin the price to it.
+      const feedP = m.replay ? game.live.feedHomeWin : game.state === "in" && m.market !== "added-time" ? await feedWinProbability(game) : undefined;
+      const fair = m.market === "added-time" ? addedTimeProbability(game.live, m.league) : fairProbability({ ...game.live, feedHomeWin: feedP });
+      // On a halt pin the price to the model: ~0/1 at the final whistle, the live fair value when regulation ends.
       const z = targetZ(fair, from, halt ? 1 : 0.7);
       const to = cdf(z);
       const stale = now - Number(live.account.live_ts) > HEARTBEAT_SECS;

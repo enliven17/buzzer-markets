@@ -15,10 +15,14 @@ export const targets = internalQuery({
       .filter((m) => m.delegated && m.chainId !== undefined && m.resolution?.kind === "espn" && m.closeTime > now)
       .map((m) => ({
         id: m._id,
+        key: m.key,
         chainId: m.chainId as number,
         league: m.resolution.league as string,
         eventId: m.resolution.eventId as string,
         replay: m.resolution.replay as { start: number; duration: number } | undefined,
+        market: m.resolution.market as "added-time" | "overtime" | undefined,
+        // Only markets whose committed rules say so stop at regulation; older ones run to the final whistle.
+        regulationHalt: m.rules.some((r) => r.includes("regulation ends")),
         question: m.question,
       }));
   },

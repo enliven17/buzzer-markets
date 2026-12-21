@@ -3,10 +3,13 @@
 // for ~50s while any market's game is in play, then exits. Each tick re-anchors
 // rollup prices from live stats and stores the game snapshot for the app.
 
-import { internalAction } from "./_generated/server";
+import { ActionCtx, internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { tickMarkets } from "../agents/live/ticker";
+import { lateCandidates } from "../agents/live/candidates";
+import type { Game } from "../agents/live/feed";
+import { openMarkets } from "./creator";
 import { chatJson, hasAnyLlm, fence, INJECTION_RULE } from "../agents/llm";
 import { keypairFromEnv } from "../lib/buzzer/server";
 
@@ -33,6 +36,25 @@ async function pulseNote(question: string, from: number, to: number, clock: stri
   }
 }
 
+/** Opens overtime and late added-time markets from the live loop; the 15-min creator is too slow for them. */
+async function openLate(ctx: ActionCtx, games: Game[], have: Set<string>, tried: Set<string>): Promise<void> {
+  if (!process.env.CREATOR_SECRET) return;
+  const plan = (await lateCandidates(games, Math.floor(Date.now() / 1000))).filter((c) => !have.has(c.dedupeKey) && !tried.has(c.dedupeKey));
+  if (!plan.length) return;
+  // Same lock as the creator cron: both read next_market_id, so they must not create at once.
+  const token = await ctx.runMutation(internal.markets.acquireLock, { name: "creator", ttlMs: 2 * 60_000 });
+  if (!token) return;
+  try {
+    for (const c of plan) tried.add(c.dedupeKey);
+    const r = await openMarkets(ctx, plan);
+    await ctx.runMutation(internal.markets.agentRun, { agent: "Creator", role: "creator", ok: true, note: `live: opened ${r.opened}/${plan.length}${r.note ? `; ${r.note}` : ""}` });
+  } catch (e) {
+    await ctx.runMutation(internal.markets.agentRun, { agent: "Creator", role: "creator", ok: false, note: `live: ${String(e).slice(0, 200)}` });
+  } finally {
+    await ctx.runMutation(internal.markets.releaseLock, { name: "creator", token });
+  }
+}
+
 export const run = internalAction({
   args: {},
   handler: async (ctx) => {
@@ -43,13 +65,14 @@ export const run = internalAction({
     const started = Date.now();
     let ticks = 0;
     let sent = 0;
+    const tried = new Set<string>();
     try {
       while (Date.now() - started < RUN_MS) {
         const targets = await ctx.runQuery(internal.liveData.targets, {});
         if (!targets.length) break;
         const results = await tickMarkets(
           oracle,
-          targets.map((t) => ({ chainId: t.chainId, league: t.league, eventId: t.eventId, replay: t.replay })),
+          targets.map((t) => ({ chainId: t.chainId, league: t.league, eventId: t.eventId, replay: t.replay, market: t.market, regulationHalt: t.regulationHalt })),
         );
         ticks++;
         for (const r of results) {
@@ -73,10 +96,12 @@ export const run = internalAction({
               kind: "closed",
               actor: "oracle",
               agent: "Live oracle",
-              note: `Final whistle. Trading halted at ${((r.to ?? 0) * 100).toFixed(1)}% YES.`,
+              note: `${r.game?.state === "in" ? "Regulation over" : "Final whistle"}. Trading halted at ${((r.to ?? 0) * 100).toFixed(1)}% YES.`,
             });
           }
         }
+        const games = [...new Map(results.flatMap((r) => (r.game ? [[r.game.key, r.game] as const] : []))).values()];
+        await openLate(ctx, games, new Set(targets.map((t) => t.key)), tried);
         if (!results.some((r) => r.game?.state === "in")) break;
         await sleep(TICK_MS);
       }

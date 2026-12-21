@@ -21,6 +21,9 @@ export interface LiveState {
   gamesHome?: number;
   gamesAway?: number;
   setsToWin?: number;
+  /** Soccer: expected minutes left after 90:00 (incl. extra time), and whether a goal already came after it. */
+  addedLeft?: number;
+  lateGoal?: boolean;
 }
 
 const SQRT2 = Math.SQRT2;
@@ -157,4 +160,14 @@ export function fairProbability(s: LiveState): number {
 export function targetZ(fair: number, marketP: number, modelWeight = 0.7): number {
   const p = clamp01(modelWeight * fair + (1 - modelWeight) * marketP);
   return Math.max(-4, Math.min(4, invCdf(p)));
+}
+
+/** Season goals per game, to nudge the late-goal rate by league. */
+const GOALS_PER_GAME: Record<string, number> = { "eng.1": 2.9, "esp.1": 2.6, "ita.1": 2.6, "ger.1": 3.1, "tur.1": 2.9, "uefa.champions": 3.0 };
+
+/** Soccer: P(a goal after 90:00). Goals ~ Poisson at goals/95 per minute over the expected added minutes left. */
+export function addedTimeProbability(s: LiveState, league?: string): number {
+  if (s.lateGoal) return clamp01(1);
+  const lambda = (GOALS_PER_GAME[league ?? ""] ?? 2.8) / 95;
+  return clamp01(1 - Math.exp(-lambda * (s.addedLeft ?? 5)));
 }

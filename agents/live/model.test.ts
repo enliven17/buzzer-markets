@@ -37,3 +37,14 @@ test("targetZ blends with the market and stays in range", () => {
   assert.ok(Math.abs(cdf(targetZ(0.8, 0.5)) - 0.71) < 1e-3);
   assert.ok(Math.abs(targetZ(0.995, 0.995)) <= 4);
 });
+
+test("added-time price: 1 - exp(-lambda * m), m shrinking through added time", async () => {
+  const { addedTimeProbability } = await import("./model");
+  const s = { sport: "soccer" as const, home: 1, away: 0, remaining: 0.2 };
+  assert.ok(Math.abs(addedTimeProbability(s) - (1 - Math.exp((-2.8 / 95) * 5))) < 1e-9);
+  assert.ok(Math.abs(addedTimeProbability({ ...s, addedLeft: 2 }) - (1 - Math.exp((-2.8 / 95) * 2))) < 1e-9);
+  assert.ok(addedTimeProbability({ ...s, addedLeft: 0.5 }) < addedTimeProbability({ ...s, addedLeft: 2 }));
+  assert.ok(addedTimeProbability(s, "ger.1") > addedTimeProbability(s, "ita.1"));
+  assert.equal(addedTimeProbability({ ...s, lateGoal: true }), 0.995);
+  assert.equal(addedTimeProbability({ ...s, addedLeft: 0 }), 0.005);
+});

@@ -4,7 +4,7 @@
 
 import { getJson } from "../http";
 import type { Candidate, ResolutionSpec } from "../types";
-import { Game, LEAGUES, League, Side, scoreboard } from "./feed";
+import { Game, LEAGUES, League, Side, regulationOver, scoreboard } from "./feed";
 
 export const REPLAY_SECS = 25 * 60;
 const BASE = "https://site.api.espn.com/apis/site/v2/sports";
@@ -109,9 +109,13 @@ export function replayGameAt(base: Game, timeline: ReplayPoint[], start: number,
   const done = f >= 1;
   const lastScore = [...timeline.slice(0, i + 1)].reverse().find((x) => x.scoring);
   const q = pt.period > 4 ? "OT" : `Q${pt.period}`;
+  const state = now < start ? "pre" : done ? "post" : "in";
+  const [mm, ss] = pt.clock.includes(":") ? pt.clock.split(":").map(Number) : [0, Number(pt.clock)];
+  const secs = pt.clock ? mm * 60 + ss : undefined;
   return {
     ...base,
-    state: now < start ? "pre" : done ? "post" : "in",
+    state,
+    regulationOver: state === "in" && regulationOver(base.league.sport, pt.period, secs, pt.clock, pt.homeScore === pt.awayScore),
     clock: done ? "Final" : now < start ? "Replay soon" : `${q} ${pt.clock}`,
     home: { ...base.home, score: pt.homeScore },
     away: { ...base.away, score: pt.awayScore },
@@ -157,7 +161,7 @@ export function replayCandidate({ base: g, timeline }: ReplayData, start: number
     rules: [
       `Resolves YES if ${g.home.name} won the original game per ESPN.`,
       "This is a replay of a finished game. Prices follow the real win probability as the game plays back.",
-      "Trading stops when the replay reaches the final whistle.",
+      "Trading stops when regulation ends in the replay. Overtime still counts toward the result.",
     ],
     resolution: spec,
     sourceName: `ESPN ${g.league.name} replay`,

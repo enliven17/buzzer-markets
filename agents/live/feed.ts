@@ -47,6 +47,8 @@ export interface Game {
   live: LiveState;
   /** Last scoring/card line, for the play feed. */
   lastEvent?: string;
+  /** In play past regulation: soccer from 90:00, NBA/NFL in overtime. The main market halts here. */
+  regulationOver?: boolean;
 }
 
 interface Comp {
@@ -54,7 +56,7 @@ interface Comp {
   date?: string;
   status: { clock?: number; displayClock?: string; period?: number; type: { state: "pre" | "in" | "post"; completed: boolean; shortDetail?: string } };
   format?: { regulation?: { periods?: number } };
-  details?: { type?: { text?: string }; clock?: { displayValue?: string }; team?: { id: string }; redCard?: boolean; scoringPlay?: boolean; athletesInvolved?: { shortName?: string }[] }[];
+  details?: { type?: { text?: string }; clock?: { displayValue?: string }; team?: { id: string }; redCard?: boolean; scoringPlay?: boolean; shootout?: boolean; athletesInvolved?: { shortName?: string }[] }[];
   odds?: {
     moneyline?: { home?: { close?: { odds?: string } }; away?: { close?: { odds?: string } } };
     drawOdds?: { moneyLine?: number };
@@ -85,6 +87,30 @@ export function remainingFraction(sport: Sport, period: number, clock: number): 
   if (period > r.periods) return Math.max(0.002, clock / (r.len * r.periods)); // overtime
   const left = (r.periods - period) * r.len + clock;
   return Math.min(1, Math.max(0, left / (r.len * r.periods)));
+}
+
+/** Minute of a soccer clock label: "90'+5'" -> 95, "45'+3'" -> 48, "105'" -> 105. NaN when unparsable. */
+export function soccerMinute(label = ""): number {
+  const m = /^(\d+)'(?:\+(\d+))?/.exec(label.trim());
+  return m ? Number(m[1]) + Number(m[2] ?? 0) : NaN;
+}
+
+/** Soccer from 90:00 (ESPN holds clock at 5400 and shows "90'+N'"); NBA/NFL in overtime or at the end of a tied Q4. */
+export function regulationOver(sport: Sport, period: number, clock: number | undefined, display = "", tied = false): boolean {
+  if (sport === "soccer") return period > 2 || (clock ?? 0) >= 5400 || display.includes("90'+");
+  const r = REG[sport];
+  return !!r && (period > r.periods || (period === r.periods && clock === 0 && tied));
+}
+
+/** A goal after 90:00 ("90'+N'" or extra time; own goals included). Shootout kicks do not count. */
+export const isLateGoal = (d: { scoringPlay?: boolean; shootout?: boolean; clock?: { displayValue?: string } }) =>
+  !!d.scoringPlay && !d.shootout && soccerMinute(d.clock?.displayValue) > 90;
+
+/** Soccer: expected minutes left after 90:00. 5 up to 90', then 5 - N at 90'+N (min 0.5); extra time runs to ~122'; shootouts score nothing. */
+export function addedMinutesLeft(period: number, display = ""): number {
+  if (period >= 5) return 0;
+  const min = soccerMinute(display) || 0;
+  return Math.max(0.5, (period >= 3 ? 122 : 95) - Math.max(min, 90));
 }
 
 /** American moneyline to implied probability. */
@@ -128,11 +154,13 @@ export function parseCompetition(league: League, eventId: string, c: Comp): Game
   const inPlay = c.status.type.state === "in";
   const home = side(h, sport, inPlay);
   const away = side(a, sport, inPlay);
+  const period = c.status.period ?? 1;
+  const regOver = inPlay && regulationOver(sport, period, c.status.clock, c.status.displayClock, home.score === away.score);
   const live: LiveState = {
     sport,
     home: home.score,
     away: away.score,
-    remaining: remainingFraction(sport, c.status.period ?? 1, c.status.clock ?? 0),
+    remaining: remainingFraction(sport, period, c.status.clock ?? 0),
   };
   const prior = oddsPrior(c);
   if (prior !== null) live.prior = prior;
@@ -144,6 +172,10 @@ export function parseCompetition(league: League, eventId: string, c: Comp): Game
       if (d.team?.id === home.id) live.redHome = (live.redHome ?? 0) + 1;
       else live.redAway = (live.redAway ?? 0) + 1;
     }
+    live.addedLeft = inPlay ? addedMinutesLeft(period, c.status.displayClock) : c.status.type.state === "post" ? 0 : 5;
+    live.lateGoal = (c.details ?? []).some(isLateGoal);
+    // Past 90:00 the regulation clock reads zero left; the main market's halt price must still count added time.
+    if (regOver) live.remaining = live.addedLeft / 90;
   }
   if (sport === "tennis") {
     const periods = c.format?.regulation?.periods ?? 3;
@@ -168,6 +200,7 @@ export function parseCompetition(league: League, eventId: string, c: Comp): Game
     away,
     live,
     lastEvent,
+    regulationOver: regOver,
   };
 }
 

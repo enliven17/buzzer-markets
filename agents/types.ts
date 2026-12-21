@@ -4,10 +4,11 @@ export const CATEGORY_INDEX: Record<Category, number> = {
   crypto: 0, macro: 1, sports: 2, esports: 3, politics: 4, world: 5, tech: 6, culture: 7,
 };
 
-/** How a market settles. Everything except `council` is deterministic. */
+/** How a market settles. Everything except `council` is deterministic.
+ * espn `market`: unset = team wins; "added-time" = a soccer goal after 90:00; "overtime" = team wins, opened in OT. */
 export type ResolutionSpec =
   | { kind: "price"; coin: string; symbol: string; op: "above" | "below"; threshold: number; at: number }
-  | { kind: "espn"; sport: string; league: string; eventId: string; teamId: string; teamName: string; replay?: { start: number; duration: number } }
+  | { kind: "espn"; sport: string; league: string; eventId: string; teamId: string; teamName: string; replay?: { start: number; duration: number }; market?: "added-time" | "overtime" }
   | { kind: "polymarket"; id: string; slug: string; yesIndex: number }
   | { kind: "github_stars"; repo: string; threshold: number; at: number }
   | { kind: "council"; criteria: string; sources: string[] };

@@ -2,6 +2,7 @@
 
 import { getJson } from "../http";
 import { Candidate, DAY, HOUR, Resolution, ResolutionSpec, nowSec } from "../types";
+import { isLateGoal } from "../live/feed";
 
 const LEAGUES: { sport: string; league: string; name: string; draws: boolean }[] = [
   { sport: "soccer", league: "eng.1", name: "Premier League", draws: true },
@@ -33,6 +34,15 @@ interface EspnEvent {
   name: string;
   status: { type: { state: "pre" | "in" | "post"; completed: boolean; name: string } };
   competitions: { competitors: EspnCompetitor[]; odds?: { homeTeamOdds?: { moneyLine?: number }; awayTeamOdds?: { moneyLine?: number } }[] }[];
+}
+
+type GoalDetail = { scoringPlay?: boolean; shootout?: boolean; clock?: { displayValue?: string } };
+
+/** Added-time market: YES if a goal after 90:00 still stands. A goal struck off by VAR also leaves the final score, so the late ones must fit inside it. */
+export function addedTimeGoal(details: GoalDetail[], finalGoals: number): boolean {
+  const goals = details.filter((d) => d.scoringPlay && !d.shootout);
+  const late = goals.filter(isLateGoal).length;
+  return late > 0 && finalGoals > goals.length - late;
 }
 
 const ymd = (t: number) => new Date(t * 1000).toISOString().slice(0, 10).replace(/-/g, "");
@@ -149,16 +159,30 @@ export async function resolveEspn(spec: Extract<ResolutionSpec, { kind: "espn" }
     return { verdict: me.winner ? "yes" : "no", confidence: 0.99, method: "espn", reasoning: `${spec.teamName} ${me.winner ? "won" : "did not win"}`, evidence: ev };
   }
   const url = `https://site.api.espn.com/apis/site/v2/sports/${spec.sport}/${spec.league}/summary?event=${spec.eventId}`;
-  const s = await getJson<{ header?: { competitions?: { status?: EspnEvent["status"]; competitors?: EspnCompetitor[] }[] } }>(url);
+  const s = await getJson<{ header?: { competitions?: { status?: EspnEvent["status"]; competitors?: EspnCompetitor[]; details?: GoalDetail[] }[] } }>(url);
   const comp = s.header?.competitions?.[0];
   const status = comp?.status?.type;
-  const ev = [{ source: "ESPN", url, fetchedAt: now, excerpt: JSON.stringify({ status, competitors: comp?.competitors?.map((c) => ({ team: c.team.displayName, score: c.score, winner: c.winner })) }) }];
+  const addedTime = spec.market === "added-time";
+  const goals = addedTime ? (comp?.details ?? []).filter((d) => d.scoringPlay && !d.shootout).map((d) => d.clock?.displayValue) : undefined;
+  const ev = [{ source: "ESPN", url, fetchedAt: now, excerpt: JSON.stringify({ status, competitors: comp?.competitors?.map((c) => ({ team: c.team.displayName, score: c.score, winner: c.winner })), goals }) }];
   const cancelled = /CANCELED|POSTPONED|ABANDONED/i.test(status?.name ?? "");
   if (!status || !status.completed || cancelled) {
     if ((cancelled && now > closeTime + 3 * DAY) || now > closeTime + 5 * DAY) {
       return { verdict: "invalid", confidence: 0.95, method: "espn", reasoning: `Match not completed: ${status?.name ?? "unknown"}`, evidence: ev };
     }
     return { verdict: "pending", confidence: 0, method: "espn", reasoning: `Match status ${status?.name ?? "unknown"}`, evidence: ev };
+  }
+  if (addedTime) {
+    const total = (comp?.competitors ?? []).reduce((n, c) => n + Number(c.score ?? 0), 0);
+    const yes = addedTimeGoal(comp?.details ?? [], total);
+    return {
+      verdict: yes ? "yes" : "no",
+      // Scoring details that do not add up to the final score mean ESPN is still correcting the record.
+      confidence: goals!.length === total ? 0.99 : 0.9,
+      method: "espn",
+      reasoning: `${yes ? "A goal" : "No goal"} after 90:00 (goals at ${goals!.join(", ") || "none"}; final total ${total})`,
+      evidence: ev,
+    };
   }
   const team = comp?.competitors?.find((c) => c.team.id === spec.teamId);
   if (!team) return { verdict: "pending", confidence: 0, method: "espn", reasoning: "Team not found in result", evidence: ev };
