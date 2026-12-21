@@ -24,3 +24,4 @@ brand/node_modules/
 brand/discs/*.png
 brand/_m.mjs
 brand/**/*.log
+public/app/raw/

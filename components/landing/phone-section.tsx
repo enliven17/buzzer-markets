@@ -2,26 +2,26 @@
 
 import { DownloadSimple } from "@phosphor-icons/react";
 import { AnimatePresence, motion, type MotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
-import { type ComponentType, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { Magnetic } from "@/components/motion/magnetic";
 import { SplitHeading } from "@/components/motion/split-heading";
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-import { ScreenLive, ScreenMarket, ScreenPaywall } from "./phone-screens";
 
 export const APK_URL = "https://github.com/enliven17/buzzer-markets/releases/latest/download/buzzer-0.1.0-devnet.apk";
 export const RELEASE_URL = "https://github.com/enliven17/buzzer-markets/releases/latest";
 
 const LAYERS = 10; // stacked slabs give the body its thickness
-const STEPS: { tab: string; title: string; body: string; Screen: ComponentType<{ active: boolean }> }[] = [
-  { tab: "Live", title: "Every game, spinning", body: "Each record turns with its market.", Screen: ScreenLive },
-  { tab: "Market", title: "One tap, one side", body: "Price, chart and why it moved.", Screen: ScreenMarket },
-  { tab: "Pass", title: "One pass to trade", body: "Thirty days, every league.", Screen: ScreenPaywall },
+// Real captures of the Android app (dark, demo status bar), refreshed from public/app/raw.
+const STEPS: { tab: string; title: string; body: string; src: string }[] = [
+  { tab: "Live", title: "Every game, spinning", body: "Each record turns with its market.", src: "/app/live.webp" },
+  { tab: "Market", title: "One tap, one side", body: "Price, chart and why it moved.", src: "/app/market.webp" },
+  { tab: "Pass", title: "One pass to trade", body: "Thirty days, every league.", src: "/app/bet.webp" },
 ];
 
-function Device({ screen, motionStyle, className, still }: { screen: number; motionStyle?: Record<string, MotionValue<number> | MotionValue<string>>; className?: string; still?: boolean }) {
+function Device({ screen, motionStyle, className }: { screen: number; motionStyle?: Record<string, MotionValue<number> | MotionValue<string>>; className?: string }) {
   return (
     <motion.div className={cn("p3", className)} style={motionStyle}>
       {Array.from({ length: LAYERS }, (_, i) => (
@@ -29,7 +29,7 @@ function Device({ screen, motionStyle, className, still }: { screen: number; mot
       ))}
       <div className="p3-face">
         <div className="p3-screen">
-          {STEPS.map(({ tab, Screen }, i) => (
+          {STEPS.map(({ tab, src }, i) => (
             <motion.div
               key={tab}
               aria-hidden
@@ -38,7 +38,8 @@ function Device({ screen, motionStyle, className, still }: { screen: number; mot
               animate={{ opacity: i === screen ? 1 : 0, x: i === screen ? "0%" : i < screen ? "-18%" : "18%", scale: i === screen ? 1 : 0.96 }}
               transition={{ type: "spring", stiffness: 240, damping: 30 }}
             >
-              <Screen active={!still && i === screen} />
+              {/* eslint-disable-next-line @next/next/no-img-element -- static capture, already sized webp */}
+              <img src={src} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover object-top" />
             </motion.div>
           ))}
           <span aria-hidden className="p3-island" />
@@ -108,7 +109,7 @@ export function PhoneSection() {
               style={reduced ? undefined : { y: backY }}
               className="pointer-events-none absolute -left-[46%] top-[6%] -z-10 opacity-60 blur-[6px] max-md:-left-[34%] max-md:scale-90"
             >
-              <Device screen={1} still className="rotate-[-10deg]" />
+              <Device screen={1} className="rotate-[-10deg]" />
             </motion.div>
             <Device screen={screen} motionStyle={reduced ? undefined : { rotateX: rx, rotateY: ry, rotateZ: rz, scale }} />
             <span aria-hidden className="p3-contact" />
