@@ -1,11 +1,12 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
 // Native <dialog>: focus trap, Escape and an inert page for free. DESIGN §5.8: the modal
-// fades only; the sheet variant rises from the bottom (§5.9, no bounce).
+// fades and settles; the sheet rises from the bottom (§5.9, no bounce). Both animate out too:
+// [data-closing] plays the exit, then the dialog closes (app/globals.css).
 
 export interface DialogProps {
   open: boolean;
@@ -19,19 +20,46 @@ export interface DialogProps {
 
 export function Dialog({ open, onClose, labelledBy, variant = "modal", className, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Children stay mounted through the exit animation, then unmount on the native close event.
+  const [rendered, setRendered] = useState(open);
+  if (open && !rendered) setRendered(true);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (open && !el.open) el.showModal();
-    if (!open && el.open) el.close();
+    if (open && !el.open) {
+      delete el.dataset.closing;
+      el.showModal();
+    }
+    if (!open && el.open) {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return el.close();
+      el.dataset.closing = "";
+      const done = () => {
+        window.clearTimeout(timer);
+        el.removeEventListener("animationend", onEnd);
+        if (el.dataset.closing === undefined) return;
+        delete el.dataset.closing;
+        el.close();
+      };
+      const timer = window.setTimeout(done, 450);
+      // Only the dialog's own exit counts, not animations finishing inside it.
+      const onEnd = (e: AnimationEvent) => e.target === el && done();
+      el.addEventListener("animationend", onEnd);
+      return () => {
+        window.clearTimeout(timer);
+        el.removeEventListener("animationend", onEnd);
+      };
+    }
   }, [open]);
 
   return (
     <dialog
       ref={ref}
       aria-labelledby={labelledBy}
-      onClose={onClose}
+      onClose={() => {
+        setRendered(false);
+        onClose();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -45,7 +73,7 @@ export function Dialog({ open, onClose, labelledBy, variant = "modal", className
         className,
       )}
     >
-      {open && children}
+      {(open || rendered) && children}
     </dialog>
   );
 }

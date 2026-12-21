@@ -14,7 +14,7 @@ const ICONS = { "/live": Broadcast, "/portfolio": ChartPieSlice, "/membership": 
 export function TabBar() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-[6] border-t border-black/5 bg-primary-background pb-[env(safe-area-inset-bottom)] dark:border-white/5 sm:hidden">
+    <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-[6] bg-primary-background pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_32px_-16px_rgb(0_0_0/.18)] sm:hidden">
       <ul className="flex h-[56px] items-stretch">
         {NAV.map(({ href, label }) => {
           const Icon = ICONS[href];

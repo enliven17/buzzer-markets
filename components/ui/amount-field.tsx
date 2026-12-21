@@ -2,7 +2,7 @@ import { type ReactNode, useId } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** DESIGN §9 amount field: h-54 rounded-20 shading fill, body tabular, $ prefix. */
+/** DESIGN §9 amount field: h-54 rounded-16 shading fill, body tabular, $ prefix. */
 export function AmountField({
   label,
   value,
@@ -29,7 +29,7 @@ export function AmountField({
       </div>
       <div
         className={cn(
-          "flex h-54 items-center gap-4 rounded-20 px-16 transition-colors focus-within:ring-1 focus-within:ring-primary-label focus-within:ring-offset-2 focus-within:ring-offset-primary-background",
+          "flex h-54 items-center gap-4 rounded-16 px-16 transition-colors focus-within:ring-1 focus-within:ring-primary-label focus-within:ring-offset-2 focus-within:ring-offset-primary-background",
           invalid ? "bg-shading-red" : "bg-shading",
         )}
       >

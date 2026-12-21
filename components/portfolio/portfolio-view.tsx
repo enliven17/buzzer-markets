@@ -85,7 +85,7 @@ export function PortfolioView({ markets: seed, demoPositions, board, serverNow }
         </h1>
         <NumberTicker value={Math.round(total * 100)} format={cents} className="display" />
         <p className="subhead tabular text-secondary-label-aa">
-          {demo ? "Sample positions. Connect a wallet to see yours." : `Trading balance ${formatUsd(balance)} · In positions ${formatUsd(inPositions)}`}
+          {demo ? "Sample positions. Connect a wallet to see yours." : `Trading balance ${formatUsd(balance)}, in positions ${formatUsd(inPositions)}`}
         </p>
         {readError && <p className="footnote text-down-text">{readError}</p>}
         {mounted && !connected && <WalletButton className="mt-8 self-start" label="Connect wallet" />}
@@ -110,11 +110,15 @@ export function PortfolioView({ markets: seed, demoPositions, board, serverNow }
         )}
       </section>
 
-      {connected && snap && (ready ? <FundsCard snap={snap} wallet={wallet} onDone={() => void reload()} /> : (
-        <div className="rounded-20 bg-secondary-background-dark p-24">
-          <SetupTrading key={snap.owner.toBase58()} snap={snap} wallet={wallet} onDone={() => void reload()} />
-        </div>
-      ))}
+      {connected &&
+        snap &&
+        (ready ? (
+          <FundsCard snap={snap} wallet={wallet} onDone={() => void reload()} />
+        ) : (
+          <div className="rounded-20 bg-secondary-background-dark p-24">
+            <SetupTrading key={snap.owner.toBase58()} snap={snap} wallet={wallet} onDone={() => void reload()} />
+          </div>
+        ))}
       {connected && snap && <MembershipStatus expires={snap.passExpires} now={now} />}
     </div>
   );
@@ -123,7 +127,7 @@ export function PortfolioView({ markets: seed, demoPositions, board, serverNow }
 function Empty({ reading }: { reading: boolean }) {
   return (
     <div className="flex flex-col items-center gap-12 rounded-24 border border-shading px-24 py-48 text-center">
-      <span aria-hidden className="h-[84px] w-[84px] rounded-full border-2 border-dashed border-border" />
+      <span aria-hidden className="h-[84px] w-[84px] rounded-12 border-2 border-dashed border-border" />
       <p className="title">{reading ? "Reading your account" : "No positions yet"}</p>
       <p className="subhead text-secondary-label-aa">Pick a market and make your first call.</p>
       <Link href="/live" className={buttonClass({ className: "mt-8" })}>

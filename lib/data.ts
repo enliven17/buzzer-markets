@@ -65,10 +65,14 @@ export async function getMarkets(query: MarketQuery = {}): Promise<Market[]> {
 
 export async function getMarket(id: string): Promise<Market | null> {
   if (CONVEX_ENABLED) {
-    return safe("markets.get", async () => {
-      const m = await cachedQuery(api.markets.get, { id });
-      return m ? toMarket(m) : null;
-    }, null);
+    return safe(
+      "markets.get",
+      async () => {
+        const m = await cachedQuery(api.markets.get, { id });
+        return m ? toMarket(m) : null;
+      },
+      null,
+    );
   }
   const { markets } = await mocks();
   return markets.find((m) => m.id === id) ?? null;
@@ -133,10 +137,10 @@ export async function getRecentActivity(limit = 60): Promise<Activity[]> {
     .slice(0, limit);
 }
 
-
 /** Traded notional per UTC day, oldest first (unix seconds of each day start). */
 export async function getDailyVolume(days = 14): Promise<{ day: number; volume: number }[]> {
-  const DAY = 86_400, today = Math.floor(Date.now() / 1000 / DAY) * DAY;
+  const DAY = 86_400,
+    today = Math.floor(Date.now() / 1000 / DAY) * DAY;
   const empty = Array.from({ length: days }, (_, i) => ({ day: today - (days - 1 - i) * DAY, volume: 0 }));
   if (CONVEX_ENABLED) return safe("stats.daily", async () => (await cachedQuery(api.stats.daily, { days })).map(({ day, volume }) => ({ day, volume })), empty);
   const trades = await getRecentActivity(500);
@@ -155,7 +159,6 @@ export async function getAgents(): Promise<AgentsBoard | null> {
   return safe("markets.agents", () => cachedQuery(api.markets.agents, {}), null);
 }
 
-
 // ── Live games ──────────────────────────────────────────────────────────
 
 export interface BoardItem {
@@ -170,16 +173,20 @@ export const isDocId = (id: string) => !/^\d+$/.test(id) && /^[a-z0-9]+$/i.test(
 /** Every game with a market, live first, each joined with its market. */
 export async function getBoard(): Promise<BoardItem[]> {
   if (CONVEX_ENABLED) {
-    return safe("liveData.board", async () => {
-      const rows = await cachedQuery(api.liveData.board, {});
-      const games = rows.flatMap((r) => toGame({ ...r, marketId: r.marketId }) ?? []);
-      const markets = await Promise.all(games.map((g) => cachedQuery(api.markets.get, { id: g.marketId }).catch(() => null)));
-      return games.map((game, i) => {
-        const m = markets[i];
-        const market = m ? toMarket(m) : null;
-        return { game, market: market ? toListItem(market) : null };
-      });
-    }, []);
+    return safe(
+      "liveData.board",
+      async () => {
+        const rows = await cachedQuery(api.liveData.board, {});
+        const games = rows.flatMap((r) => toGame({ ...r, marketId: r.marketId }) ?? []);
+        const markets = await Promise.all(games.map((g) => cachedQuery(api.markets.get, { id: g.marketId }).catch(() => null)));
+        return games.map((game, i) => {
+          const m = markets[i];
+          const market = m ? toMarket(m) : null;
+          return { game, market: market ? toListItem(market) : null };
+        });
+      },
+      [],
+    );
   }
   const { anchor, markets } = await mocks();
   const { buildMockGames } = await import("./mock-games");
@@ -189,18 +196,65 @@ export async function getBoard(): Promise<BoardItem[]> {
   });
 }
 
+/**
+ * Showcase games for the landing visuals while the live board is empty. Shown as a demo and
+ * linked to /live, never to a market page (those ids do not exist on the deployment).
+ */
+export async function getDemoBoard(): Promise<BoardItem[]> {
+  const { anchor } = await mocks();
+  const { buildMockGames } = await import("./mock-games");
+  return buildMockGames(anchor).map((game) => ({ game, market: null }));
+}
+
 /** Game and pulses for a market. Chain ids are mapped to the game through the board join. */
 export async function getGameDetail(id: string): Promise<{ game: Game | null; pulses: Pulse[] }> {
   if (CONVEX_ENABLED) {
     const docId = isDocId(id) ? id : (await getBoard()).find((b) => b.market?.id === id)?.game.marketId;
     if (!docId) return { game: null, pulses: [] };
     const marketId = docId as Id<"markets">;
-    return safe("liveData.game", async () => {
-      const [g, p] = await Promise.all([cachedQuery(api.liveData.game, { marketId }), cachedQuery(api.liveData.pulses, { marketId })]);
-      return { game: g ? toGame(g) : null, pulses: p.map(({ t, from, to, note }) => ({ t, from, to, note })) };
-    }, { game: null, pulses: [] });
+    return safe(
+      "liveData.game",
+      async () => {
+        const [g, p] = await Promise.all([cachedQuery(api.liveData.game, { marketId }), cachedQuery(api.liveData.pulses, { marketId })]);
+        return { game: g ? toGame(g) : null, pulses: p.map(({ t, from, to, note }) => ({ t, from, to, note })) };
+      },
+      { game: null, pulses: [] },
+    );
   }
   const { anchor } = await mocks();
   const { buildMockGames, buildMockPulses } = await import("./mock-games");
   return { game: buildMockGames(anchor).find((g) => g.marketId === id) ?? null, pulses: buildMockPulses(id, anchor) };
+}
+
+export interface PassSummary {
+  /** Dollars per period. */
+  price: number;
+  days: number;
+}
+
+/** Pass price and period from the on-chain Config, for server-rendered marketing copy. Null if unreadable within 4s. */
+export async function getPassSummary(): Promise<PassSummary | null> {
+  const read = import("./buzzer/server")
+    .then(({ fetchConfig }) => fetchConfig())
+    .then((c) => (c ? { price: Number(c.pass_price) / 1e6, days: Math.round(Number(c.pass_secs) / 86_400) } : null))
+    .catch(() => null);
+  return Promise.race([read, new Promise<null>((r) => setTimeout(() => r(null), 4_000))]);
+}
+
+const nbaTeam = (id: string, name: string, abbr: string, color: string, logo: string) => ({ id, name, abbr, color, score: 0, logo: `https://a.espncdn.com/i/teamlogos/nba/500/${logo}.png` });
+
+/** The hero's records: NBA only. Live (then upcoming) NBA markets first, filled to four with mock NBA matchups. */
+export async function getHeroBoard(board: BoardItem[]): Promise<BoardItem[]> {
+  const nba = (b: BoardItem) => b.game.league === "nba" && b.game.state !== "post";
+  const real = board.filter(nba);
+  if (real.length >= 4) return real.slice(0, 4);
+  const demo = (await getDemoBoard()).filter(nba);
+  const base = demo[0]!.game;
+  const extra: BoardItem = {
+    game: { ...base, key: "nba:mock-hero", marketId: "nba-dal-phx", home: nbaTeam("21", "Phoenix Suns", "PHX", "#1d1160", "phx"), away: nbaTeam("6", "Dallas Mavericks", "DAL", "#00538c", "dal") },
+    market: null,
+  };
+  const seen = new Set(real.map((b) => `${b.game.home.abbr}${b.game.away.abbr}`));
+  const fill = [...demo, extra].filter((b) => !seen.has(`${b.game.home.abbr}${b.game.away.abbr}`));
+  return [...real, ...fill].slice(0, 4);
 }

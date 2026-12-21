@@ -17,13 +17,13 @@ const VARIANTS = {
 } as const;
 
 const SIZES = {
-  large: "body-semibold h-54 rounded-full px-24",
-  default: "subhead-semibold h-44 rounded-full px-16",
-  small: "subhead-semibold h-36 rounded-full px-12 sm:h-32",
-  tile: "subhead-semibold h-44 min-w-44 rounded-20 px-12",
-  icon: "h-44 w-44 rounded-20",
+  large: "body-semibold h-54 rounded-16 px-24",
+  default: "subhead-semibold h-44 rounded-12 px-16",
+  small: "subhead-semibold h-36 rounded-12 px-12 sm:h-32",
+  tile: "subhead-semibold h-44 min-w-44 rounded-12 px-12",
+  icon: "h-44 w-44 rounded-12",
   "icon-small": "h-32 w-32 rounded-10",
-  "icon-round": "h-36 w-36 rounded-full sm:h-32 sm:w-32",
+  "icon-round": "h-36 w-36 rounded-12 sm:h-32 sm:w-32",
 } as const;
 
 export type ButtonVariant = keyof typeof VARIANTS;
@@ -42,10 +42,7 @@ export interface ButtonProps extends ComponentPropsWithoutRef<"button"> {
   loadingLabel?: string;
 }
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant, size, loading = false, loadingLabel, className, children, disabled, type = "button", ...props },
-  ref,
-) {
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant, size, loading = false, loadingLabel, className, children, disabled, type = "button", ...props }, ref) {
   return (
     <button ref={ref} type={type} aria-busy={loading || undefined} disabled={disabled || loading} className={buttonClass({ variant, size, className })} {...props}>
       {loading ? (

@@ -50,8 +50,12 @@ export function SlideToConfirm({ label, onConfirm, disabled = false }: { label: 
   const progress = range > 0 ? x / range : 0;
 
   return (
-    <div ref={track} className={cn("relative h-54 w-full select-none overflow-hidden rounded-full transition-colors duration-300", done ? "bg-[#22c55e]" : "bg-shading", disabled && "opacity-60")}>
-      <span aria-hidden className={cn("body-semibold absolute inset-0 flex items-center justify-center", done ? "text-white" : "text-secondary-label-aa")} style={{ opacity: done ? 1 : 1 - progress * 1.4 }}>
+    <div ref={track} className={cn("relative h-54 w-full select-none overflow-hidden rounded-12 transition-colors duration-300", done ? "bg-[#22c55e]" : "bg-shading", disabled && "opacity-60")}>
+      <span
+        aria-hidden
+        className={cn("body-semibold absolute inset-0 flex items-center justify-center", done ? "text-white" : "text-secondary-label-aa")}
+        style={{ opacity: done ? 1 : 1 - progress * 1.4 }}
+      >
         {label}
       </span>
       <button
@@ -68,7 +72,7 @@ export function SlideToConfirm({ label, onConfirm, disabled = false }: { label: 
         onPointerCancel={onUp}
         onKeyDown={onKey}
         className={cn(
-          "absolute left-4 top-4 flex h-[46px] w-[46px] touch-none items-center justify-center rounded-full bg-button-primary text-button-label-primary shadow-lg",
+          "absolute left-4 top-4 flex h-[46px] w-[46px] touch-none items-center justify-center rounded-[9px] bg-button-primary text-button-label-primary shadow-lg",
           "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current focus-visible:ring-offset-2",
           dragging ? "" : "transition-transform duration-300 ease-out",
           done ? "cursor-default" : "cursor-grab active:cursor-grabbing",

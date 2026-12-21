@@ -93,10 +93,7 @@ export function useBuzzerAccount() {
     () => IDLE,
   );
 
-  const wallet = useMemo<TradeWallet | null>(
-    () => (publicKey && signTransaction ? { publicKey, signTransaction, signAllTransactions } : null),
-    [publicKey, signTransaction, signAllTransactions],
-  );
+  const wallet = useMemo<TradeWallet | null>(() => (publicKey && signTransaction ? { publicKey, signTransaction, signAllTransactions } : null), [publicKey, signTransaction, signAllTransactions]);
 
   const reload = useCallback(() => (publicKey ? refresh(publicKey, true) : Promise.resolve()), [publicKey]);
 

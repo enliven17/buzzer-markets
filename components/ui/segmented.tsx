@@ -60,14 +60,14 @@ export function Segmented<T extends string>({ label, value, options, onChange, o
             tabIndex={checked ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative rounded-full transition-all duration-300 hover:opacity-80 disabled:opacity-40",
+              "relative rounded-12 transition-all duration-300 hover:opacity-80 disabled:opacity-40",
               "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-primary-background",
               size === "small" ? "subhead-semibold px-16 py-8" : "body-semibold px-24 py-12",
               checked && o.tint ? TEXT[o.tint] : "text-primary-label",
               itemClassName,
             )}
           >
-            {checked && <span aria-hidden className={cn("absolute inset-0 rounded-20", o.tint ? TINT[o.tint] : "bg-shading")} />}
+            {checked && <span aria-hidden className={cn("absolute inset-0 rounded-12", o.tint ? TINT[o.tint] : "bg-shading")} />}
             <span className="relative">{o.label}</span>
           </button>
         );

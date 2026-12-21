@@ -7,7 +7,7 @@ import type { Game } from "@/lib/games";
 import type { PositionRow as Row } from "@/lib/positions";
 import { cn } from "@/lib/utils";
 
-/** Disc, title, "31 Yes · avg 58¢", live value and P&L, then close or claim. */
+/** Disc, title, "31 Yes at avg 58¢", live value and P&L, then close or claim. */
 export function PositionRow({ row, game, busy, onClose, onClaim }: { row: Row; game?: Game; busy: boolean; onClose: () => void; onClaim: () => void }) {
   const { position: p, market, view } = row;
   const up = view.pnl >= 0;
@@ -15,12 +15,15 @@ export function PositionRow({ row, game, busy, onClose, onClaim }: { row: Row; g
     <li className="flex items-center gap-12 rounded-24 border border-shading p-8 sm:gap-16">
       <Disc home={game?.home} away={game?.away} className="w-[48px] xs:w-[56px] sm:w-[64px]" />
       <div className="flex min-w-0 flex-1 flex-col gap-px">
-        <Link href={`/market/${game?.marketId ?? market.id}`} className="body-semibold line-clamp-1 rounded-4 hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current">
+        <Link
+          href={`/market/${game?.marketId ?? market.id}`}
+          className="body-semibold line-clamp-1 rounded-4 hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current"
+        >
           {market.question}
         </Link>
         <p className="subhead tabular truncate text-secondary-label-aa">
-          {formatNumber(p.shares)} {p.side === "yes" ? "Yes" : "No"} · avg {formatCents(p.entryPrice)}
-          {p.leverage > 1.05 ? ` · ${formatLeverage(p.leverage)}` : ""}
+          {formatNumber(p.shares)} {p.side === "yes" ? "Yes" : "No"} at avg {formatCents(p.entryPrice)}
+          {p.leverage > 1.05 ? `, ${formatLeverage(p.leverage)}` : ""}
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-2 text-right">

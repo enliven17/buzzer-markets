@@ -53,4 +53,9 @@ export function useSports() {
 
 const noop = () => () => undefined;
 /** True after hydration. Wallet and storage state only exist in the browser. */
-export const useMounted = () => useSyncExternalStore(noop, () => true, () => false);
+export const useMounted = () =>
+  useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );

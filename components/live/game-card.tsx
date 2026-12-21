@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ViewTransition } from "react";
 
 import { DeltaChip } from "@/components/ui/delta-chip";
 import { Disc } from "@/components/ui/disc";
@@ -29,9 +30,9 @@ export function GameCard({ game, initialMarket }: { game: Game; initialMarket: M
   const replay = game.replay || (market ? isReplayMarket(market) : false);
 
   return (
-    <article className="relative border-b border-hover md:rounded-32 md:border md:border-shading">
+    <article className="group relative rounded-24 bg-secondary-background-dark transition-[transform,box-shadow] duration-500 [transition-timing-function:cubic-bezier(.22,1,.36,1)] md:rounded-32 md:hover:-translate-y-4 md:hover:shadow-long">
       <header className="flex min-h-48 items-center gap-8 px-20 py-12">
-        <span aria-hidden className="footnote-semibold flex h-24 w-24 items-center justify-center rounded-full bg-shading text-[9px]">
+        <span aria-hidden className="footnote-semibold flex h-24 w-24 items-center justify-center rounded-12 bg-shading text-[9px]">
           {leagueBadge(game)}
         </span>
         <span className="subhead-semibold truncate">{game.leagueName}</span>
@@ -42,11 +43,14 @@ export function GameCard({ game, initialMarket }: { game: Game; initialMarket: M
         <span className="subhead-semibold tabular ml-auto whitespace-nowrap">
           {game.state === "pre" ? (
             <span className="text-secondary-label-aa">
-              {game.away.abbr} · {game.home.abbr}
+              {game.away.abbr} at {game.home.abbr}
             </span>
           ) : (
             <>
-              {game.away.abbr} {game.away.score} <span className="text-tertiary-label">·</span> {game.home.score} {game.home.abbr}
+              {game.away.abbr} {game.away.score}
+              <span className="ml-8">
+                {game.home.abbr} {game.home.score}
+              </span>
             </>
           )}
         </span>
@@ -54,16 +58,18 @@ export function GameCard({ game, initialMarket }: { game: Game; initialMarket: M
 
       <div className="relative px-20">
         <Link href={href} aria-label={question} className="peer absolute inset-x-20 inset-y-0 z-[1] rounded-24 focus-visible:outline-none" />
-        <div className="flex items-center gap-16 rounded-24 border border-shading p-8 transition-colors peer-hover:bg-shading peer-focus-visible:ring-1 peer-focus-visible:ring-primary-label peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-primary-background peer-active:opacity-60">
-          <Disc home={game.home} away={game.away} className="w-[84px]" />
+        <div className="flex items-center gap-16 rounded-24 bg-primary-background p-8 transition-colors peer-hover:bg-hover peer-focus-visible:ring-1 peer-focus-visible:ring-primary-label peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-primary-background peer-active:opacity-60">
+          <ViewTransition name={`disc-${game.marketId}`} share="morph" default="none">
+            <Disc home={game.home} away={game.away} spinning={isLive(game)} className="w-[84px]" />
+          </ViewTransition>
           <div className="flex min-w-0 flex-1 flex-col gap-px">
             <h3 className="body-semibold line-clamp-2">{question}</h3>
-            <p className="subhead truncate text-secondary-label-aa">
-              {market ? `${formatUsdCompact(market.volume)} vol · ${market.traders.toLocaleString("en-US")} traders` : "Opening soon"}
-            </p>
+            <p className="subhead truncate text-secondary-label-aa">{market ? `${formatUsdCompact(market.volume)} vol, ${market.traders.toLocaleString("en-US")} traders` : "Opening soon"}</p>
           </div>
           <div className="mr-7 flex shrink-0 flex-col items-end gap-2">
-            <NumberTicker value={price * 100} suffix="%" className="title" />
+            <ViewTransition name={`price-${game.marketId}`} share="morph" default="none">
+              <NumberTicker value={price * 100} suffix="%" className="title" />
+            </ViewTransition>
             <DeltaChip value={delta} flash={flash} className="-mr-8" />
           </div>
         </div>
@@ -82,7 +88,7 @@ function PriceChip({ href, label, price, tone }: { href: string; label: string; 
     <Link
       href={href}
       className={cn(
-        "footnote-semibold tabular inline-flex h-32 items-center gap-4 rounded-full px-12 transition-[opacity,transform] hover:opacity-80 active:scale-[0.96]",
+        "footnote-semibold tabular inline-flex h-32 items-center gap-4 rounded-12 px-12 transition-[opacity,transform] hover:opacity-80 active:scale-[0.96]",
         "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-primary-background",
         tone === "up" ? "bg-up-tint text-up-text" : "bg-down-tint text-down-text",
       )}

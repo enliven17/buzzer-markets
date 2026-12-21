@@ -35,7 +35,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         listeners.forEach((l) => l());
       }}
       className={cn(
-        "inline-flex h-36 w-36 items-center justify-center rounded-full text-primary-label transition-[opacity,transform] hover:opacity-80 active:scale-[0.96] sm:h-32 sm:w-32",
+        "inline-flex h-36 w-36 items-center justify-center rounded-12 text-primary-label transition-[opacity,transform] hover:opacity-80 active:scale-[0.96] sm:h-32 sm:w-32",
         "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-primary-background",
         className,
       )}

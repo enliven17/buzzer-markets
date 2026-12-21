@@ -25,8 +25,5 @@ export function useLiveActivity(args: { marketId?: string; owner?: string; limit
 
 export function useLiveStats(initial: PlatformStats): PlatformStats {
   const s = useLiveQuery(api.markets.stats, {});
-  return useMemo(
-    () => (s ? { totalVolume: s.volume, openMarkets: s.openMarkets, liquidity: s.liquidity, settled: s.resolvedMarkets, byCategory: s.byCategory } : initial),
-    [s, initial],
-  );
+  return useMemo(() => (s ? { totalVolume: s.volume, openMarkets: s.openMarkets, liquidity: s.liquidity, settled: s.resolvedMarkets, byCategory: s.byCategory } : initial), [s, initial]);
 }

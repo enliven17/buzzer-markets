@@ -39,13 +39,7 @@ export function NumberTicker({ value, format, prefix, suffix, duration = 0.4, st
       <span className="sr-only">{`${prefix ?? ""}${text}${suffix ?? ""}`}</span>
       <span aria-hidden className="inline-flex items-center">
         {prefix}
-        {glyphs.map(({ char, id }, i) =>
-          /\d/.test(char) ? (
-            <Digit key={id} digit={Number(char)} delay={entered ? 0 : i * stagger} duration={duration} />
-          ) : (
-            <span key={id}>{char}</span>
-          ),
-        )}
+        {glyphs.map(({ char, id }, i) => (/\d/.test(char) ? <Digit key={id} digit={Number(char)} delay={entered ? 0 : i * stagger} duration={duration} /> : <span key={id}>{char}</span>))}
         {suffix}
       </span>
     </span>

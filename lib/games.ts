@@ -117,5 +117,5 @@ export function leagueBadge(g: Pick<Game, "leagueName">): string {
 }
 
 export function scoreLine(g: Pick<Game, "home" | "away">): string {
-  return `${g.away.abbr} ${g.away.score} · ${g.home.abbr} ${g.home.score}`;
+  return `${g.away.abbr} ${g.away.score}  ${g.home.abbr} ${g.home.score}`;
 }

@@ -32,7 +32,7 @@ export function Board({ initial }: { initial: BoardItem[] }) {
 
   return (
     <div className="flex flex-col gap-32">
-      <div className="-mx-16 overflow-x-auto px-16 xs:mx-0 xs:px-0">
+      <div className="no-scrollbar -mx-16 overflow-x-auto px-16 xs:mx-0 xs:px-0">
         <Segmented label="Sport" value={filter} options={FILTERS} onChange={setFilter} size="small" />
       </div>
       <Section title="Live now" games={live} markets={markets} empty="No games in play right now. Starting soon is below." />
@@ -54,9 +54,12 @@ function Section({ title, games, markets, empty, note }: { title: string; games:
       {games.length === 0 ? (
         <p className="subhead rounded-24 bg-shading px-20 py-24 text-secondary-label-aa">{empty}</p>
       ) : (
-        <div className="-mx-16 grid grid-cols-1 xs:mx-0 xs:overflow-hidden xs:rounded-32 xs:border xs:border-shading md:overflow-visible md:rounded-none md:border-0 md:grid-cols-2 md:gap-12">
-          {games.map((g) => (
-            <GameCard key={g.key} game={g} initialMarket={markets.get(g.marketId) ?? null} />
+        <div className="grid grid-cols-1 gap-12 md:grid-cols-2">
+          {games.map((g, i) => (
+            // Staggered entrance; capped so a long board does not wait on its last rows.
+            <div key={g.key} className="animate-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
+              <GameCard game={g} initialMarket={markets.get(g.marketId) ?? null} />
+            </div>
           ))}
         </div>
       )}
