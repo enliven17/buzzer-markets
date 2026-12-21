@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { type KeyboardEvent, useId } from "react";
 
 import { NumberTicker } from "@/components/ui/number-ticker";
+import { passDiscountBps } from "@/lib/pass";
 import { cn } from "@/lib/utils";
 
 export const PERIODS = [
@@ -29,7 +30,9 @@ export function PlanSelector({ periods, onChange, unit, days }: { periods: numbe
     onChange(next.n);
     (e.currentTarget.parentElement?.children[(i + d + PERIODS.length) % PERIODS.length] as HTMLElement | undefined)?.focus();
   };
-  const total = unit ? Math.round(unit * periods * 100) : 0;
+  // Cents, discounted like buy_pass on chain.
+  const total = unit ? Math.floor((Math.round(unit * 100) * periods * (10_000 - passDiscountBps(periods))) / 10_000) : 0;
+  const off = passDiscountBps(periods) / 100;
   return (
     <div className="flex w-full flex-col gap-20">
       <div role="radiogroup" aria-label="Billing period" className="relative grid grid-cols-3 rounded-12 bg-shading p-4">
@@ -51,6 +54,7 @@ export function PlanSelector({ periods, onChange, unit, days }: { periods: numbe
             >
               {on && <motion.span layoutId={pill} transition={SLIDE} className="absolute inset-0 -z-[1] rounded-12 bg-primary-background shadow-sm" />}
               {p.label}
+              {passDiscountBps(p.n) > 0 && <span className={cn("ml-4 tabular", on ? "text-up-text" : "text-secondary-label-aa")}>-{passDiscountBps(p.n) / 100}%</span>}
             </button>
           );
         })}
@@ -63,7 +67,11 @@ export function PlanSelector({ periods, onChange, unit, days }: { periods: numbe
         )}
         {unit && <span className="subhead text-secondary-label-aa">/ {periods * days} days</span>}
       </div>
-      {unit && periods > 1 && <span className="footnote tabular -mt-12 text-center text-secondary-label-aa">${cents(Math.round(unit * 100))} each</span>}
+      {unit && periods > 1 && (
+        <span className="footnote tabular -mt-12 text-center text-secondary-label-aa">
+          ${cents(Math.floor(total / periods))} each{off > 0 && <span className="text-up-text">, you save ${cents(Math.round(unit * 100) * periods - total)}</span>}
+        </span>
+      )}
     </div>
   );
 }

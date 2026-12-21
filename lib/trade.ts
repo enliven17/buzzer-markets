@@ -21,6 +21,7 @@ import type { AccountSnapshot } from "./account";
 import { baseConnection, erConnection, explorerTx, type Layer } from "./chain";
 import { amm, DEVNET_USDC, ix, PROGRAM_ID, type PositionData, userPda } from "./buzzer";
 import type { LiveMarket } from "./live";
+import { passTotal } from "./pass";
 import { clearSession, createSessionIx, isLive, saveSession, SESSION_TOP_UP_LAMPORTS } from "./session";
 import { friendlyError } from "./trade-errors";
 import type { Side } from "./types";
@@ -210,7 +211,7 @@ async function sendPair(wallet: TradeWallet, first: TransactionInstruction[], se
 /** Buys `periods` of the subscription pass from the wallet's USD (base layer, no undelegate). */
 export async function buyPass({ wallet, snap, periods, price }: { wallet: TradeWallet; snap: AccountSnapshot; periods: number; price: bigint }): Promise<TradeResult> {
   try {
-    if (price * BigInt(periods) > snap.usdc) throw new TxFailed("Not enough test USD in your wallet. Use the faucet first.");
+    if (passTotal(price, periods) > snap.usdc) throw new TxFailed("Not enough test USD in your wallet. Use the faucet first.");
     if (snap.lamports < MIN_SOL_LAMPORTS) throw new TxFailed(LOW_SOL);
     return done([await walletSend(wallet, "base", [ix.buyPass({ owner: wallet.publicKey, ownerToken: snap.ata, periods })])]);
   } catch (error) {

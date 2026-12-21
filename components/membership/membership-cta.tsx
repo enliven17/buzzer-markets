@@ -12,7 +12,7 @@ import { useBuzzerAccount } from "@/hooks/use-buzzer-account";
 import { useFeedback } from "@/hooks/use-feedback";
 import { useMounted } from "@/hooks/use-sports";
 import { type AccountSnapshot, hasPass } from "@/lib/account";
-import type { PassTerms } from "@/lib/pass";
+import { type PassTerms, passTotal } from "@/lib/pass";
 import type { TxLink as TxLinkData } from "@/lib/trade";
 import { buyPass } from "@/lib/trade-lazy";
 
@@ -28,7 +28,7 @@ export function MembershipCta({ snap, terms, periods, onPhase }: { snap: Account
   const [error, setError] = useState<{ text: string; tx?: TxLinkData } | null>(null);
   const [done, setDone] = useState(false);
   const active = hasPass(snap);
-  const cost = terms ? terms.price * BigInt(periods) : 0n;
+  const cost = terms ? passTotal(terms.price, periods) : 0n;
   const short = Boolean(snap && terms && snap.usdc < cost);
 
   const buy = async () => {
