@@ -3,6 +3,8 @@
 import { type PointerEvent, useMemo, useState } from "react";
 
 import { LocalTime } from "@/components/ui/local-time";
+import { useTweenPoints } from "@/hooks/use-tween-points";
+import { smoothPath } from "@/lib/curve";
 import { formatChance } from "@/lib/format";
 import type { Pulse } from "@/lib/games";
 import type { PricePoint } from "@/lib/types";
@@ -22,9 +24,11 @@ function domain(points: PricePoint[]): [number, number] {
 }
 
 /** markers: pulses drawn on the curve (hover or focus shows the note). fair: the model price, as a faint level. */
-export function PriceChart({ points, className, compact = false, markers = [], fair }: { points: PricePoint[]; className?: string; compact?: boolean; markers?: Pulse[]; fair?: number }) {
+export function PriceChart({ points: target, className, compact = false, markers = [], fair }: { points: PricePoint[]; className?: string; compact?: boolean; markers?: Pulse[]; fair?: number }) {
   const [hover, setHover] = useState<number | null>(null);
   const [mark, setMark] = useState<number | null>(null);
+  // New ticks and timeframe switches glide; the domain moves with them, so the axis never snaps.
+  const points = useTweenPoints(target);
 
   const geo = useMemo(() => {
     if (points.length < 2) return null;
@@ -34,7 +38,7 @@ export function PriceChart({ points, className, compact = false, markers = [], f
     const x = (t: number) => ((t - t0) / span) * W;
     const y = (p: number) => PAD + (1 - (p - lo) / (hi - lo)) * (H - PAD * 2);
     const xy = points.map((p) => [x(p.t), y(p.p)] as const);
-    const line = xy.map(([a, b], i) => `${i ? "L" : "M"}${a.toFixed(1)} ${b.toFixed(1)}`).join("");
+    const line = smoothPath(xy);
     const t1 = points[points.length - 1]!.t;
     const marks = markers
       .filter((m) => m.t >= t0 && m.t <= t1)
@@ -81,8 +85,13 @@ export function PriceChart({ points, className, compact = false, markers = [], f
           {geo.mid !== null && <line x1={0} x2={W} y1={geo.mid} y2={geo.mid} className="stroke-border" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
           <path d={geo.line} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="transition-colors duration-150" />
           {geo.fy !== null && <line x1={0} x2={W} y1={geo.fy} y2={geo.fy} className="stroke-secondary-label" strokeOpacity={0.45} vectorEffect="non-scaling-stroke" />}
-          {hover !== null && <line x1={px} x2={px} y1={0} y2={H} className="stroke-border" vectorEffect="non-scaling-stroke" />}
         </svg>
+        {/* Crosshair as HTML so it can glide between points. */}
+        <span
+          aria-hidden
+          className={cn("pointer-events-none absolute inset-y-0 w-px bg-border transition-[left,opacity] duration-150 ease-out", hover === null && "opacity-0")}
+          style={{ left: `${(px / W) * 100}%` }}
+        />
         {geo.marks.map(({ m, x, y }, i) => (
           <button
             key={m.t}

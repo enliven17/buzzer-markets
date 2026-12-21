@@ -1,4 +1,5 @@
 import type { MarginPoint } from "@/hooks/use-espn-summary";
+import { smoothPath } from "@/lib/curve";
 import type { Game } from "@/lib/games";
 
 const W = 600;
@@ -8,7 +9,7 @@ const H = 80;
 export function MomentumStrip({ game, margin }: { game: Game; margin: MarginPoint[] | undefined }) {
   const max = Math.max(4, ...(margin ?? []).map((m) => Math.abs(m.margin)));
   const y = (v: number) => H / 2 - (v / max) * (H / 2 - 4);
-  const line = (margin ?? []).map((m, i) => `${i ? "L" : "M"}${(m.x * W).toFixed(1)} ${y(m.margin).toFixed(1)}`).join("");
+  const line = smoothPath((margin ?? []).map((m) => [m.x * W, y(m.margin)] as const));
   const last = margin?.at(-1)?.margin ?? 0;
   return (
     <section aria-labelledby="momentum-title" className="flex flex-col gap-12 rounded-24 bg-secondary-background-dark p-16 sm:p-20">
