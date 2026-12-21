@@ -14,6 +14,8 @@ import markets.buzzer.data.chain.ChainReader
 import markets.buzzer.data.prefs.Prefs
 import markets.buzzer.data.wallet.Trader
 import markets.buzzer.data.wallet.Wallet
+import markets.buzzer.data.api.AppJson
+import markets.buzzer.feature.onboarding.PracticeReplay
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -33,6 +35,11 @@ class AppContainer(context: Context) {
     val accounts = AccountRepo(api, ChainReader(rpc), trader, wallet)
     val activity = ActivityReader(rpc)
     val markets = MarketsRepo(api, scope)
+
+    /** Bundled replay for the practice trade: Pistons at Celtics, Dec 20 2026, ESPN event 401910156 (res/raw). */
+    val practiceReplay: PracticeReplay by lazy {
+        context.resources.openRawResource(R.raw.practice_replay).bufferedReader().use { AppJson.decodeFromString<PracticeReplay>(it.readText()) }
+    }
 
     // The intro plays once per process.
     var introPlayed = false

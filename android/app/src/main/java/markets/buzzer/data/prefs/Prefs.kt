@@ -17,6 +17,14 @@ data class Session(
     val sports: Set<String> = emptySet(),
     val owner: String? = null,
     val authToken: String? = null,
+    /** ESPN league slugs ("nba", "eng.1") and "league:ABBR" team keys picked in onboarding. */
+    val leagues: Set<String> = emptySet(),
+    val teams: Set<String> = emptySet(),
+    /** Set from Profile: show the intro again even though the user has onboarded. */
+    val replayIntro: Boolean = false,
+    /** The Live checklist card: on after the onboarding finishes, off once dismissed. Never on for users onboarded before it. */
+    val checklist: Boolean = false,
+    val firstBet: Boolean = false,
 )
 
 class Prefs(private val context: Context) {
@@ -24,14 +32,20 @@ class Prefs(private val context: Context) {
     private val sportsKey = stringSetPreferencesKey("sports")
     private val ownerKey = stringPreferencesKey("owner")
     private val tokenKey = stringPreferencesKey("auth_token")
+    private val leaguesKey = stringSetPreferencesKey("leagues")
+    private val teamsKey = stringSetPreferencesKey("teams")
+    private val replayKey = booleanPreferencesKey("replay_intro")
+    private val checklistKey = booleanPreferencesKey("checklist")
+    private val firstBetKey = booleanPreferencesKey("first_bet")
 
     val session: Flow<Session> = context.store.data.map {
-        Session(it[onboardedKey] ?: false, it[sportsKey] ?: emptySet(), it[ownerKey], it[tokenKey])
+        Session(
+            it[onboardedKey] ?: false, it[sportsKey] ?: emptySet(), it[ownerKey], it[tokenKey],
+            it[leaguesKey] ?: emptySet(), it[teamsKey] ?: emptySet(), it[replayKey] ?: false, it[checklistKey] ?: false, it[firstBetKey] ?: false,
+        )
     }
 
     suspend fun current(): Session = session.first()
-
-    suspend fun setSports(sports: Set<String>) = context.store.edit { it[sportsKey] = sports }
 
     suspend fun connected(owner: String, authToken: String?) = context.store.edit {
         it[ownerKey] = owner
@@ -39,8 +53,24 @@ class Prefs(private val context: Context) {
         if (authToken != null) it[tokenKey] = authToken else it.remove(tokenKey)
     }
 
-    /** Finished onboarding without a wallet; browsing is free. */
-    suspend fun setOnboarded() = context.store.edit { it[onboardedKey] = true }
+    suspend fun setPicks(sports: Set<String>, leagues: Set<String>, teams: Set<String>) = context.store.edit {
+        it[sportsKey] = sports
+        it[leaguesKey] = leagues
+        it[teamsKey] = teams
+    }
+
+    /** Finished onboarding without a wallet; browsing is free. The first run also turns the Live checklist on. */
+    suspend fun setOnboarded() = context.store.edit {
+        if (it[checklistKey] == null) it[checklistKey] = true
+        it[onboardedKey] = true
+        it[replayKey] = false
+    }
+
+    suspend fun replayIntro() = context.store.edit { it[replayKey] = true }
+
+    suspend fun dismissChecklist() = context.store.edit { it[checklistKey] = false }
+
+    suspend fun setFirstBet() = context.store.edit { it[firstBetKey] = true }
 
     suspend fun disconnect() = context.store.edit {
         it.remove(ownerKey)

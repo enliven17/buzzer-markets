@@ -47,7 +47,7 @@ sealed interface Gate {
 
 class GateViewModel(private val app: AppContainer) : ViewModel() {
     // No payment gate: onboarding teaches, then the app opens. The pass is asked for at the first bet.
-    val gate: StateFlow<Gate> = app.prefs.session.map { s -> if (s.onboarded || s.owner != null) Gate.Main(s.owner) else Gate.Onboarding }
+    val gate: StateFlow<Gate> = app.prefs.session.map { s -> if (!s.replayIntro && (s.onboarded || s.owner != null)) Gate.Main(s.owner) else Gate.Onboarding }
         .stateIn(viewModelScope, SharingStarted.Eagerly, Gate.Loading)
 
     /** Collected during the intro only to warm the market poll before Live opens. */

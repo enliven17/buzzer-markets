@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import markets.buzzer.ui.components.DiscRefresh
 import markets.buzzer.ui.components.staggerIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,8 +44,20 @@ fun LiveScreen(owner: String?, openMarket: (String, String?) -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val seen = remember { mutableSetOf<Any>() }
+    val sender = LocalSender.current
+    val scope = rememberCoroutineScope()
+    val onTask = { t: Task ->
+        when (t) {
+            Task.Connect -> scope.launch { runCatching { app.wallet.connect(sender) } }
+            // The first live market, picked teams first since the feed is already in that order.
+            Task.Bet -> ui.sections.firstOrNull { it.title == "Live now" }?.cards?.firstOrNull()?.let { openMarket(it.market.id, null) }
+            Task.Practice -> Unit
+        }
+        Unit
+    }
     DiscRefresh(refreshing, vm::refresh, Modifier.statusBarsPadding()) { LazyColumn(Modifier.fillMaxSize()) {
         item { Header("[buzzer]") }
+        item(key = "checklist") { ChecklistCard(ui.checklist, onTask, vm::dismissChecklist) }
         if (ui.games.isNotEmpty()) item { ScoreStrip(ui.games) { openMarket(it, null) } }
         if (owner != null) item { FinishSetupCard() }
         when {

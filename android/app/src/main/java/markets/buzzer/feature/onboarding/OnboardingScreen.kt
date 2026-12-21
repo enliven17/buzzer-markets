@@ -1,120 +1,107 @@
 package markets.buzzer.feature.onboarding
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.graphicsLayer
-import markets.buzzer.ui.components.shared
-import markets.buzzer.ui.theme.LocalMotion
-import kotlin.math.abs
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.launch
 import markets.buzzer.LocalApp
-import markets.buzzer.LocalSender
-import markets.buzzer.ui.components.ErrorLine
-import markets.buzzer.ui.components.Header
-import markets.buzzer.ui.components.PageCount
-import markets.buzzer.feature.intro.rememberHeroTeams
-import markets.buzzer.ui.components.VinylDisc
 import markets.buzzer.ui.components.GhostButton
+import markets.buzzer.ui.components.Header
 import markets.buzzer.ui.components.PrimaryButton
-import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.theme.Buzzer
+import markets.buzzer.ui.theme.LocalMotion
 
-private const val PAGES = 5
+private val NOTIFY_AVAILABLE = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
+/** "Do, don't show": hook, sports, a practice trade, settlement, alerts, then Live. Every step can be skipped. */
 @Composable
 fun OnboardingScreen() {
     val app = LocalApp.current
-    val sender = LocalSender.current
-    val vm = viewModel { OnboardingViewModel(app) }
+    val vm = viewModel { OnboardingViewModel(app, NOTIFY_AVAILABLE) }
     val state by vm.state.collectAsStateWithLifecycle()
-    val pager = rememberPagerState { PAGES }
-    val scope = rememberCoroutineScope()
-    val last = pager.currentPage == PAGES - 1
+    val motion = LocalMotion.current
+    // Either answer finishes: the alerts are a benefit, never a gate.
+    val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.next() }
+    BackHandler(enabled = state.step != state.steps().first()) { vm.back() }
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        Header("[buzzer]")
-        val reduced = LocalMotion.current.reduced
-        val initial = remember { pager.currentPage }
-        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
-            // Parallax: the visual drifts slower than the page and the copy fades with distance. Read in graphicsLayer only.
-            val offset = { if (reduced) 0f else (pager.currentPage - page) + pager.currentPageOffsetFraction }
-            val visual = Modifier.graphicsLayer {
-                val o = offset()
-                translationX = o * size.width * 0.45f
-                val k = 1 - abs(o).coerceAtMost(1f)
-                alpha = k
-                scaleX = 0.86f + 0.14f * k
-                scaleY = scaleX
-            }
-            val copy = Modifier.graphicsLayer {
-                val o = offset()
-                translationX = o * size.width * 0.15f
-                alpha = 1 - abs(o).coerceAtMost(1f)
-            }
-            val hero = if (page == initial) Modifier.shared("hero-disc", root = true) else Modifier
-            Column(
-                Modifier.fillMaxSize().padding(horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterVertically),
-            ) {
-                when (page) {
-                    0 -> {
-                        Box(visual) { HeroTile(hero) }
-                        Box(copy) { PageText("Every disc is a game") }
-                    }
-                    1 -> {
-                        Box(visual) { MovingPriceDemo() }
-                        Box(copy) { PageText("Prices move with every play") }
-                    }
-                    2 -> {
-                        Box(visual) { TradeDemo() }
-                        Box(copy) { PageText("Tap Yes or No to trade") }
-                    }
-                    3 -> {
-                        Box(visual) { SettleDemo() }
-                        Box(copy) { PageText("The AI settles every game") }
-                    }
-                    else -> {
-                        Box(visual) { rememberHeroTeams().let { (away, home) -> VinylDisc(away, home, 150.dp, hero) } }
-                        Box(copy) { PageText("Connect when you bet", "Browse free. Your wallet is only needed to trade.") }
-                    }
+        Header("[buzzer]") { GhostButton("Skip", vm::next) }
+        Progress(state.segments(), state.segment(), Modifier.padding(horizontal = 24.dp))
+        AnimatedContent(
+            targetState = state.step,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            transitionSpec = {
+                val forward = targetState.ordinal > initialState.ordinal
+                if (motion.reduced) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                else (fadeIn(tween(motion.ms(320))) + slideInHorizontally(spring(dampingRatio = 1f, stiffness = 420f)) { (if (forward) it else -it) / 6 }) togetherWith
+                    (fadeOut(tween(motion.ms(200))) + slideOutHorizontally(spring(dampingRatio = 1f, stiffness = 420f)) { (if (forward) -it else it) / 6 })
+            },
+            label = "step",
+        ) { step ->
+            // The last step's disc carries the shared key that lands in the Live checklist.
+            val last = state.isLast() && step == state.step
+            Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), Alignment.Center) {
+                when (step) {
+                    Step.Hook -> HookPage(vm.replay)
+                    Step.Sports -> SportsPage(state.leagues, vm::toggleLeague)
+                    Step.Teams -> TeamsPage(state, vm::toggleTeam)
+                    Step.Practice -> PracticePage(state.practice, vm.replay, vm::pick, vm::retry)
+                    Step.Settle -> SettlePage(vm.replay, hero = last)
+                    Step.Notify -> NotifyPage(vm.replay, hero = last)
                 }
             }
         }
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            PageCount(PAGES, pager.currentPage)
-            Spacer(Modifier.height(4.dp))
-            ErrorLine(state.error)
-            // The wallet is optional here: "Later" opens Live, and the wallet is asked for at the first bet.
-            PrimaryButton(
-                text = if (last) "Later" else "Continue",
-                modifier = Modifier.widthIn(max = 342.dp).fillMaxWidth(),
-                onClick = { if (last) vm.later() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-            )
-            if (last) GhostButton("Connect wallet", { vm.connect(sender) }, Modifier.widthIn(max = 342.dp).fillMaxWidth(), enabled = !state.connecting)
+        Box(Modifier.fillMaxWidth().height(86.dp).padding(horizontal = 24.dp, vertical = 16.dp), Alignment.Center) {
+            val button = Modifier.widthIn(max = 342.dp).fillMaxWidth()
+            when {
+                state.step == Step.Hook -> Unit
+                state.step == Step.Practice && state.practice.phase != Phase.Result -> Unit
+                state.step == Step.Notify -> PrimaryButton("Turn on alerts", { notify.launch(Manifest.permission.POST_NOTIFICATIONS) }, button)
+                state.isLast() -> PrimaryButton("Go to Live", vm::next, button)
+                else -> PrimaryButton("Continue", vm::next, button)
+            }
+        }
+    }
+}
+
+/** One squircle segment per step; the done and current ones fill. */
+@Composable
+private fun Progress(count: Int, current: Int, modifier: Modifier = Modifier) {
+    val c = Buzzer.colors
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(count) { i ->
+            val fill by animateColorAsState(if (i <= current) c.label else c.shadingDark, spring(stiffness = 400f), label = "seg")
+            Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(fill))
         }
     }
 }

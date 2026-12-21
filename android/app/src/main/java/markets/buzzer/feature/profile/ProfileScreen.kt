@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import markets.buzzer.LocalApp
-import markets.buzzer.feature.onboarding.SPORTS
+import markets.buzzer.feature.onboarding.LEAGUES
 import markets.buzzer.ui.components.Header
 import markets.buzzer.ui.components.TintButton
 import markets.buzzer.ui.components.Txt
@@ -49,7 +49,7 @@ fun ProfileScreen(owner: String?) {
     val scope = rememberCoroutineScope()
     val c = Buzzer.colors
     val expires = readiness?.chain?.passExpires
-    val sports = session?.sports.orEmpty().let { picked -> SPORTS.filter { it.first in picked }.joinToString { it.second } }
+    val sports = session?.leagues.orEmpty().let { picked -> LEAGUES.filter { it.slug in picked }.joinToString { it.name } }
     var membership by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -67,6 +67,7 @@ fun ProfileScreen(owner: String?) {
             }
             InfoRow("Network", "Solana devnet")
             InfoRow("Sports", sports.ifBlank { "All" })
+            InfoRow("Replay intro", "Start", Modifier.pressable { scope.launch { app.prefs.replayIntro() } })
         }
         ErrorLine(error, Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         if (owner == null) {

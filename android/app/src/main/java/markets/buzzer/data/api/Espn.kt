@@ -67,8 +67,31 @@ internal fun parseSummary(raw: JsonObject, sport: String): EspnSummary {
     return EspnSummary(stats, form("away"), form("home"))
 }
 
+/** Teams from ESPN's /teams list: name, abbreviation, colour and the first logo. */
+internal fun parseTeams(raw: JsonObject): List<Team> =
+    raw["sports"].arr?.firstOrNull().obj?.get("leagues").arr?.firstOrNull().obj?.get("teams").arr.orEmpty().mapNotNull { e ->
+        val t = e.obj?.get("team") ?: return@mapNotNull null
+        val abbr = t.str("abbreviation") ?: return@mapNotNull null
+        Team(name = t.str("displayName").orEmpty(), abbr = abbr, logo = t.obj?.get("logos").arr?.firstOrNull().str("href"), color = t.str("color"))
+    }
+
 /** ESPN's public game summary, read directly (the web reads it through its own proxy). */
 class Espn(private val http: OkHttpClient) {
+    // Team lists change a few times a year; one fetch per league per process is enough.
+    private val teamCache = java.util.concurrent.ConcurrentHashMap<String, List<Team>>()
+
+    suspend fun teams(sport: String, league: String): List<Team> {
+        teamCache[league]?.let { return it }
+        if (!Regex("^[a-z0-9.]{2,24}$").matches(sport) || !Regex("^[a-z0-9.]{2,24}$").matches(league)) return emptyList()
+        val url = "https://site.api.espn.com/apis/site/v2/sports/$sport/$league/teams".toHttpUrl()
+        return withContext(Dispatchers.IO) {
+            http.newCall(Request.Builder().url(url).build()).execute().use { res ->
+                if (!res.isSuccessful) emptyList()
+                else parseTeams(AppJson.parseToJsonElement(res.body?.string().orEmpty()).jsonObject).sortedBy { it.name }
+            }
+        }.also { if (it.isNotEmpty()) teamCache[league] = it }
+    }
+
     suspend fun summary(g: Game): EspnSummary? {
         val sport = g.sport.takeIf { it in PICKS } ?: return null
         val event = espnEventId(g.key) ?: return null
