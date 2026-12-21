@@ -63,6 +63,26 @@ class SolanaRpc(private val http: OkHttpClient) {
         return false
     }
 
+    /** Newest signatures that touched [address], with block time (seconds) and whether they failed. */
+    suspend fun signatures(rpc: String, address: String, limit: Int): List<Signed> {
+        val params = buildJsonArray { add(address); addJsonObject { put("limit", limit); put("commitment", "confirmed") } }
+        return call(rpc, "getSignaturesForAddress", params).jsonArray.map { e ->
+            val o = e.jsonObject
+            Signed(
+                o["signature"]?.jsonPrimitive?.content.orEmpty(),
+                o["blockTime"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0,
+                o["err"] != null && o["err"] !is JsonNull,
+            )
+        }
+    }
+
+    /** Program log lines of a confirmed transaction, empty when the node no longer has it. */
+    suspend fun logs(rpc: String, signature: String): List<String> {
+        val params = buildJsonArray { add(signature); addJsonObject { put("commitment", "confirmed"); put("maxSupportedTransactionVersion", 0) } }
+        val tx = call(rpc, "getTransaction", params) as? JsonObject ?: return emptyList()
+        return tx["meta"]?.jsonObject?.get("logMessages")?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+    }
+
     private suspend fun call(rpc: String, method: String, params: JsonArray): JsonElement = withContext(Dispatchers.IO) {
         val body = buildJsonObject {
             put("jsonrpc", "2.0"); put("id", 1); put("method", method); put("params", params)
@@ -75,3 +95,5 @@ class SolanaRpc(private val http: OkHttpClient) {
         }
     }
 }
+
+data class Signed(val signature: String, val time: Long, val failed: Boolean)

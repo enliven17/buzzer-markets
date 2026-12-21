@@ -21,6 +21,7 @@ data class Market(
     val yesPrice: Double = 0.5,
     val change24h: Double = 0.0,
     val volume: Double = 0.0,
+    val liquidity: Double = 0.0,
     val traders: Double = 0.0,
     val history: List<PricePoint> = emptyList(),
     val tags: List<String> = emptyList(),
@@ -40,6 +41,7 @@ data class Team(
 data class Game(
     val key: String,
     val marketId: String,
+    val league: String = "",
     val leagueName: String = "",
     val sport: String = "",
     val state: String = "pre",
@@ -52,6 +54,20 @@ data class Game(
 ) {
     val live get() = state == "in"
 }
+
+/** One trade from the indexer, newest first in /activity. */
+@Serializable
+data class Trade(
+    val id: String = "",
+    val kind: String = "",
+    val side: String = "",
+    val leverage: Double = 1.0,
+    val amount: Double = 0.0,
+    val price: Double = 0.0,
+    val t: Long = 0,
+    val trader: String = "",
+    val sig: String? = null,
+)
 
 @Serializable
 data class Position(

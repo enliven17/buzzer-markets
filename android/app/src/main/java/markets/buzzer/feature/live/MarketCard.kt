@@ -54,8 +54,8 @@ fun MarketCard(card: FeedCard, modifier: Modifier = Modifier, onOpen: (side: Str
             Txt(g?.leagueName ?: m.category.replaceFirstChar { it.uppercase() }, t.subheadMedium, maxLines = 1)
             when {
                 g?.live == true -> {
-                    Txt("${g.clock}, ${score(g.away.score)}-${score(g.home.score)}", t.footnote, color = c.tertiaryLabel, maxLines = 1)
-                    LiveTag()
+                    LiveTag(clock = g.clock)
+                    Txt("${score(g.away.score)} : ${score(g.home.score)}", t.footnote, color = c.tertiaryLabel, maxLines = 1)
                     if (card.replay) ReplayChip()
                 }
                 card.replay -> ReplayChip()
@@ -74,7 +74,7 @@ fun MarketCard(card: FeedCard, modifier: Modifier = Modifier, onOpen: (side: Str
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            TeamDisc(g?.away, g?.home, modifier = Modifier.shared("disc-${m.id}"), momentum = card.momentum)
+            TeamDisc(g?.away, g?.home, modifier = Modifier.shared("disc-${m.id}"), momentum = card.momentum, league = g?.leagueName)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Txt(m.question, t.bodyMedium, maxLines = 2)
                 Txt("${usd(m.volume)} vol, closes ${clockTime(m.closeTime)}", t.subhead, color = c.secondaryLabel, maxLines = 1)

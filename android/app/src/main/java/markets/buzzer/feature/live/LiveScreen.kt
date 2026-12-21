@@ -36,7 +36,7 @@ import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.theme.Buzzer
 
 @Composable
-fun LiveScreen(owner: String, openMarket: (String, String?) -> Unit) {
+fun LiveScreen(owner: String?, openMarket: (String, String?) -> Unit) {
     val app = LocalApp.current
     val vm = viewModel { LiveViewModel(app) }
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -45,7 +45,7 @@ fun LiveScreen(owner: String, openMarket: (String, String?) -> Unit) {
     DiscRefresh(refreshing, vm::refresh, Modifier.statusBarsPadding()) { LazyColumn(Modifier.fillMaxSize()) {
         item { Header("[buzzer]") }
         if (ui.games.isNotEmpty()) item { ScoreStrip(ui.games) { openMarket(it, null) } }
-        item { FinishSetupCard(owner) }
+        if (owner != null) item { FinishSetupCard() }
         when {
             ui.loading -> item { Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { Spinner() } }
             ui.sections.isEmpty() -> item {
@@ -62,12 +62,12 @@ fun LiveScreen(owner: String, openMarket: (String, String?) -> Unit) {
     } }
 }
 
-/** Shown until the setup chain is complete, for example when delegation was skipped. */
+/** Shown to a connected wallet until the setup chain is complete, for example when delegation was skipped. */
 @Composable
-fun FinishSetupCard(owner: String) {
+fun FinishSetupCard() {
     val app = LocalApp.current
     val sender = LocalSender.current
-    val vm = viewModel(key = "setup-$owner") { SetupViewModel(app, owner) }
+    val vm = viewModel(key = "membership") { SetupViewModel(app) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val r = ui.readiness ?: return
     if (r.complete) return

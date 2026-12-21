@@ -79,22 +79,15 @@ fun Chip(text: String, background: Color, color: Color, modifier: Modifier = Mod
     ) { Txt(text, Buzzer.type.footnoteMedium, color = color, maxLines = 1) }
 }
 
-/** Marks markets that play back a finished game. */
+/** Marks markets that play back a finished game: a grey word, no background. */
 @Composable
-fun ReplayChip(modifier: Modifier = Modifier) = Tag("replay", Buzzer.colors.shading, Buzzer.colors.secondaryLabel, modifier)
+fun ReplayChip(modifier: Modifier = Modifier) = Txt("REPLAY", Buzzer.type.footnoteMedium, modifier, color = Buzzer.colors.secondaryLabel, maxLines = 1)
 
-/** In-play marker: a word, never a dot. */
+/** In-play marker: "LIVE 79'" in red tabular figures, never a dot or a capsule. */
 @Composable
-fun LiveTag(modifier: Modifier = Modifier) = Tag("live", Buzzer.colors.downTint, Buzzer.colors.downText, modifier)
-
-@Composable
-private fun Tag(text: String, background: Color, color: Color, modifier: Modifier) {
-    Box(modifier.clip(TagShape).background(background).height(24.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-        Txt(text, Buzzer.type.footnoteMedium, color = color, maxLines = 1)
-    }
-}
+fun LiveTag(modifier: Modifier = Modifier, clock: String? = null) =
+    Txt(listOfNotNull("LIVE", clock?.takeIf { it.isNotBlank() }).joinToString(" "), Buzzer.type.footnoteMedium, modifier, color = Buzzer.colors.downText, maxLines = 1)
 
 /** No pill shapes: buttons, chips and tags are rounded rectangles. */
 val ButtonShape = RoundedCornerShape(14.dp)
 val ChipShape = RoundedCornerShape(12.dp)
-private val TagShape = RoundedCornerShape(8.dp)

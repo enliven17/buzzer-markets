@@ -32,6 +32,9 @@ class BuzzerApi(private val http: OkHttpClient, private val base: String) {
     suspend fun live(): List<Game> =
         get("live")["games"]?.let { AppJson.decodeFromJsonElement<List<Game>>(it) }.orEmpty()
 
+    suspend fun activity(market: String, limit: Int = 20): List<Trade> =
+        get("activity", "market" to market, "limit" to "$limit")["activity"]?.let { AppJson.decodeFromJsonElement<List<Trade>>(it) }.orEmpty()
+
     suspend fun account(owner: String): Account =
         AppJson.decodeFromJsonElement(get("account", "owner" to owner)["account"] ?: throw ApiException("no account"))
 

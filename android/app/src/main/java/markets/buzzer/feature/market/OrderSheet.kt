@@ -111,10 +111,10 @@ private fun Summary(order: OrderUi, price: Double) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (order.quoting && q == null) Spinner()
         Line("Avg price", q?.let { cents(it.avgPrice) } ?: cents(price))
-        Line("Shares", q?.let { String.format(java.util.Locale.US, "%.2f", it.shares) } ?: "-")
-        Line("Fee", q?.let { usd(it.fee) } ?: "-")
-        if (order.leverage > 1) Line("Liquidation price", q?.liquidationPrice?.let(::cents) ?: "-")
-        Line("Potential payout", q?.let { usd(it.payoutIfWin) } ?: "-", up = true)
+        Line("Shares", q?.let { String.format(java.util.Locale.US, "%.2f", it.shares) } ?: "")
+        Line("Fee", q?.let { usd(it.fee) } ?: "")
+        if (order.leverage > 1) Line("Liquidation price", q?.liquidationPrice?.let(::cents) ?: "")
+        Line("Potential payout", q?.let { usd(it.payoutIfWin) } ?: "", up = true)
     }
 }
 
