@@ -1,0 +1,29 @@
+name: program
+
+on:
+  push:
+    paths: ["program/programs/**", ".github/workflows/program.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install agave
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.5.1/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Devnet sbpf features
+        run: solana feature status -u devnet --display-all | grep -iE "sbpf|sbf" || true
+      - name: Build
+        working-directory: program
+        run: |
+          for arch in v0 v1 v2 v3; do
+            cargo build-sbf --arch $arch --manifest-path programs/buzzer/Cargo.toml --sbf-out-dir target/$arch || echo "$arch failed"
+          done
+          ls -la target/v*/buzzer.so || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: buzzer-so
+          path: program/target/v*/buzzer.so
