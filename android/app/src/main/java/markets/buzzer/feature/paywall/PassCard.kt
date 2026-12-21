@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,8 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,7 +50,7 @@ private val Ink = Color(0xFFF4F4F4)
 private val InkSoft = Color(0x99F4F4F4)
 
 /**
- * The pass: tilts with the phone (or a drag), carries a holographic sweep, an embossed wordmark and a disc inlay.
+ * The pass: tilts with the phone (or a drag), carries a silver sweep, an embossed wordmark and a spinning record.
  * [active] flips it to the back with the expiry; [pending] runs a shimmer while the purchase confirms.
  */
 @Composable
@@ -100,8 +99,15 @@ private fun Face(front: Boolean, flip: Animatable<Float, *>, modifier: Modifier,
             .clip(CardShape)
             .background(Brush.linearGradient(listOf(Color(0xFF3A3A3A), Color(0xFF161616), Color(0xFF0B0B0B)), Offset.Zero, Offset(900f, 700f)))
             .then(modifier)
+            .keyLight()
             .padding(22.dp),
     ) { content() }
+}
+
+/** Soft white key light from the top left, as if the card sits under a lamp. */
+private fun Modifier.keyLight() = drawWithContent {
+    drawContent()
+    drawRect(Brush.radialGradient(listOf(Color(0x24FFFFFF), Color.Transparent), Offset(size.width * 0.15f, 0f), size.width * 0.8f))
 }
 
 /** Silver specular band that follows tilt and time, drawn as low-alpha white over the face. Greyscale only. */
@@ -121,43 +127,35 @@ private fun Modifier.holo(tilt: Tilt, sweep: State<Float>, reduced: Boolean) = d
     drawRect(band)
 }
 
+// shortcut: the debug preview passes the all-ones system address, which no wallet can own; real sessions always carry a wallet.
+private fun connected(owner: String) = owner.isNotBlank() && owner.any { it != '1' }
+
 @Composable
 private fun Front(owner: String, price: Double?, period: String) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+    Box(Modifier.fillMaxSize()) {
+        Record(0.06)
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Embossed("[buzzer]", Buzzer.type.largeTitle)
-            Spacer(Modifier.weight(1f))
-            DiscInlay(64)
-        }
-        Column {
-            Txt("[membership]", Buzzer.type.subheadMedium, color = InkSoft)
-            Row(verticalAlignment = Alignment.Bottom) {
-                if (price != null) RollingText(String.format(java.util.Locale.US, "$%.2f", price), price, Buzzer.type.superTitle, color = Ink)
-                else Txt("Price set on chain", Buzzer.type.title, color = Ink)
-                Txt(" / $period", Buzzer.type.subhead, Modifier.padding(bottom = 4.dp), color = InkSoft)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                if (price != null) RollingText(String.format(java.util.Locale.US, "$%.2f", price), price, Buzzer.type.display, color = Ink)
+                Txt(" / $period", Buzzer.type.subhead, Modifier.padding(bottom = 8.dp), color = InkSoft)
+                Spacer(Modifier.weight(1f))
+                if (connected(owner)) Txt(shortAddress(owner), Buzzer.type.footnote, Modifier.padding(bottom = 8.dp), color = InkSoft)
             }
-        }
-        Row(Modifier.fillMaxWidth()) {
-            Txt(shortAddress(owner), Buzzer.type.footnote, color = InkSoft)
-            Spacer(Modifier.weight(1f))
-            Txt("Solana devnet", Buzzer.type.footnote, color = InkSoft)
         }
     }
 }
 
 @Composable
 private fun Back(expires: Long?) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Box(Modifier.fillMaxSize()) {
+        Record(0.12)
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             CheckBadge(fill = Buzzer.colors.up, mark = Color.White)
-            Txt("Membership active", Buzzer.type.title, color = Ink)
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f)) {
-                Txt("Valid until", Buzzer.type.footnote, color = InkSoft)
+            Column {
+                Txt("Until", Buzzer.type.footnote, color = InkSoft)
                 Txt(expires?.let(::dateText) ?: "-", Buzzer.type.superTitle, color = Ink)
             }
-            DiscInlay(72, momentum = 0.1)
         }
     }
 }
@@ -172,12 +170,7 @@ private fun Embossed(text: String, style: TextStyle) {
     }
 }
 
-/** A recessed well holding a small spinning record. */
+/** A large spinning record set into the card and bleeding off its top-right corner; the card clip crops it. */
 @Composable
-private fun DiscInlay(size: Int, momentum: Double = 0.02) {
-    Box(
-        Modifier.size((size + 10).dp).clip(CircleShape)
-            .background(Brush.radialGradient(listOf(Color(0xFF050505), Color(0xFF1C1C1C), Color(0x33FFFFFF)))),
-        contentAlignment = Alignment.Center,
-    ) { VinylDisc(null, null, size.dp, momentum = momentum) }
-}
+private fun BoxScope.Record(momentum: Double) =
+    VinylDisc(null, null, 190.dp, Modifier.align(Alignment.TopEnd).offset(x = 47.dp, y = (-57).dp), momentum = momentum)

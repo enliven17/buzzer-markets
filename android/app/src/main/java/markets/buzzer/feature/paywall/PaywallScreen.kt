@@ -12,7 +12,15 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
+import markets.buzzer.ui.components.pressable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,25 +47,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import markets.buzzer.LocalApp
 import markets.buzzer.LocalSender
-import markets.buzzer.ui.components.Chip
 import markets.buzzer.ui.components.ErrorLine
 import markets.buzzer.ui.components.GhostButton
 import markets.buzzer.ui.components.Header
 import markets.buzzer.ui.components.PrimaryButton
-import markets.buzzer.ui.components.RollingText
-import markets.buzzer.ui.components.SecondaryButton
-import markets.buzzer.ui.components.Segmented
 import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.components.staggerIn
-import markets.buzzer.ui.components.usd
 import markets.buzzer.ui.theme.Buzzer
 
-private val FEATURES = listOf(
-    Triple(Illo.Live, "Every live game", "Markets open on in-play games across football, NBA, NFL and tennis."),
-    Triple(Illo.Fast, "Millisecond fills", "Orders settle in a fast lane, so prices keep pace with the play."),
-    Triple(Illo.Leverage, "Up to 3x leverage", "Size your call on either side, with the payout shown before you buy."),
-)
+private val FEATURES = listOf(Illo.Live to "Live games", Illo.Fast to "Instant fills", Illo.Leverage to "3x leverage")
 private val PLANS = listOf(1, 3, 6)
+private val Squircle = RoundedCornerShape(24.dp)
 private fun <T> bouncy() = spring<T>(dampingRatio = 0.8f, stiffness = 380f)
 
 @Composable
@@ -67,11 +67,10 @@ fun PaywallScreen(owner: String) {
     val vm = viewModel(key = owner) { SetupViewModel(app, owner) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
-    val c = Buzzer.colors
     val t = Buzzer.type
     val r = ui.readiness
     val active = r?.hasPass == true
-    val period = periodLabel(ui.periods, r?.chain?.passSecs)
+    val price = r?.chain?.passPrice
     val seen = remember { mutableSetOf<Any>() }
 
     // Celebrate only the change from inactive to active, not a pass that was already there.
@@ -86,57 +85,44 @@ fun PaywallScreen(owner: String) {
     }
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Header("[buzzer]", hero = true)
-            Box(Modifier.fillMaxWidth().backdrop().padding(horizontal = 24.dp, vertical = 12.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Header("[buzzer]")
+            Box(Modifier.fillMaxWidth().backdrop().padding(horizontal = 20.dp, vertical = 18.dp)) {
                 PassCard(
                     owner = owner,
-                    price = r?.chain?.passPrice?.times(ui.periods),
-                    period = period,
+                    price = price?.times(ui.periods),
+                    period = periodLabel(ui.periods, r?.chain?.passSecs),
                     active = active,
                     expires = r?.chain?.passExpires,
                     pending = ui.busy == Busy.Setup && !active,
                 )
                 ParticleBurst(trigger = celebrate, modifier = Modifier.matchParentSize())
             }
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                Spacer(Modifier.height(20.dp))
+            Column(Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 AnimatedContent(
                     targetState = active,
                     transitionSpec = { (fadeIn(bouncy()) + slideInVertically(bouncy()) { it / 3 }) togetherWith (fadeOut(bouncy()) + slideOutVertically(bouncy()) { -it / 3 }) },
                     label = "headline",
-                ) { on ->
-                    Column {
-                        Txt(if (on) "You are in" else "Trade every live game", t.superTitle)
-                        Spacer(Modifier.height(8.dp))
-                        Txt(
-                            if (on) "Your [membership] is active. Finish the last setup steps and enter the app." else "Our [membership] unlocks live trading on every market. It runs by the period, with no card on file.",
-                            t.body,
-                            color = c.secondaryLabel,
-                        )
-                    }
-                }
+                ) { on -> Txt(if (on) "You are in" else "Trade every live game", t.superTitle, align = TextAlign.Center) }
+                Spacer(Modifier.height(18.dp))
                 AnimatedVisibility(!active, enter = fadeIn(bouncy()) + expandVertically(bouncy()), exit = fadeOut(bouncy()) + shrinkVertically(bouncy())) {
-                    PlanPicker(ui.periods, r?.chain?.passPrice, r?.chain?.passSecs, vm::setPeriods)
+                    PlanTiles(ui.periods, r?.chain?.passSecs, vm::setPeriods)
                 }
-                Spacer(Modifier.height(28.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    FEATURES.forEachIndexed { i, (illo, title, body) ->
-                        Row(Modifier.staggerIn("benefit-$i", i + 2, seen), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                AnimatedVisibility(active || ui.busy == Busy.Setup, enter = fadeIn(bouncy()) + expandVertically(bouncy()), exit = fadeOut(bouncy()) + shrinkVertically(bouncy())) {
+                    SetupSteps(r, ui.step, Modifier.padding(bottom = 24.dp))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FEATURES.forEachIndexed { i, (illo, label) ->
+                        Column(
+                            Modifier.weight(1f).staggerIn("benefit-$i", i + 2, seen).background(Buzzer.colors.shading, Squircle).padding(vertical = 18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
                             BenefitIllustration(illo)
-                            Column {
-                                Txt(title, t.bodyMedium)
-                                Txt(body, t.footnote, color = c.secondaryLabel)
-                            }
+                            Txt(label, t.footnoteMedium, color = Buzzer.colors.secondaryLabel, maxLines = 1)
                         }
                     }
                 }
-                Spacer(Modifier.height(32.dp))
-                Txt("Set up trading", t.title)
-                Txt("One time. Each step asks your wallet to approve.", t.subhead, color = c.secondaryLabel)
-                Spacer(Modifier.height(16.dp))
-                SetupSteps(r, ui.step)
-                r?.let { Txt("Wallet ${usd(it.chain.walletUsd)}, trading balance ${usd(it.account.balance)}", t.footnote, Modifier.padding(top = 12.dp), color = c.secondaryLabel) }
                 Spacer(Modifier.height(24.dp))
             }
         }
@@ -144,18 +130,29 @@ fun PaywallScreen(owner: String) {
     }
 }
 
+/** Three squircle tiles (1, 3, 6 periods); the pass card above rolls to the total. */
 @Composable
-private fun PlanPicker(periods: Int, price: Double?, passSecs: Long?, onPick: (Int) -> Unit) {
+private fun PlanTiles(periods: Int, passSecs: Long?, onPick: (Int) -> Unit) {
     val c = Buzzer.colors
-    Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Segmented(PLANS, periods, { periodLabel(it, passSecs).replaceFirstChar(Char::uppercase) }, onPick, Modifier.fillMaxWidth())
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val total = (price ?: 0.0) * periods
-            RollingText(if (price != null) usd(total) else "-", total, Buzzer.type.largeTitle)
-            Txt("for ${if (periods == 1) "1 " else ""}${periodLabel(periods, passSecs)}", Buzzer.type.subhead, Modifier.weight(1f), color = c.secondaryLabel)
-            // On-chain pricing is linear, so the saving is in renewals, not dollars.
-            AnimatedVisibility(periods > 1, enter = scaleIn(bouncy()) + fadeIn(bouncy()), exit = scaleOut(bouncy()) + fadeOut(bouncy())) {
-                Chip("${periods - 1} fewer renewals", c.upTint, c.upText)
+    val haptics = LocalHapticFeedback.current
+    Column(Modifier.padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PLANS.forEach { p ->
+                val on = p == periods
+                val fill by animateColorAsState(if (on) c.label else c.shading, bouncy(), label = "tile")
+                val ink by animateColorAsState(if (on) c.background else c.label, bouncy(), label = "ink")
+                val lift by animateFloatAsState(if (on) 1.04f else 1f, spring(dampingRatio = 0.5f, stiffness = 400f), label = "lift")
+                Column(
+                    Modifier.weight(1f).aspectRatio(1f)
+                        .graphicsLayer { scaleX = lift; scaleY = lift }
+                        .background(fill, Squircle)
+                        .pressable { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); onPick(p) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Txt("$p", Buzzer.type.display, color = ink)
+                    Txt(periodLabel(p, passSecs).substringAfter(' '), Buzzer.type.footnoteMedium, color = ink.copy(alpha = 0.7f))
+                }
             }
         }
     }
@@ -163,7 +160,7 @@ private fun PlanPicker(periods: Int, price: Double?, passSecs: Long?, onPick: (I
 
 @Composable
 private fun Actions(ui: SetupUi, active: Boolean, onStart: () -> Unit, onFaucet: () -> Unit, onRestore: () -> Unit, onEnter: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         AnimatedVisibility(!ui.error.isNullOrBlank(), enter = fadeIn(bouncy()) + expandVertically(bouncy()), exit = fadeOut(bouncy()) + shrinkVertically(bouncy())) {
             ErrorLine(ui.error)
         }
@@ -175,10 +172,10 @@ private fun Actions(ui: SetupUi, active: Boolean, onStart: () -> Unit, onFaucet:
             if (ready) {
                 PrimaryButton("Enter app", onEnter, Modifier.fillMaxWidth())
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     PrimaryButton(if (active) "Finishing setup" else "Start membership", onStart, Modifier.fillMaxWidth(), loading = ui.busy == Busy.Setup, enabled = ui.busy == null)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SecondaryButton("Get test funds", onFaucet, Modifier.weight(1f), loading = ui.busy == Busy.Faucet, enabled = ui.busy == null, large = false)
+                    Row {
+                        GhostButton(if (ui.busy == Busy.Faucet) "Sending funds" else "Get test funds", onFaucet, Modifier.weight(1f), enabled = ui.busy == null)
                         GhostButton(if (ui.busy == Busy.Restore) "Checking" else "Restore", onRestore, Modifier.weight(1f), enabled = ui.busy == null)
                     }
                 }

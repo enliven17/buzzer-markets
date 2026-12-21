@@ -43,7 +43,7 @@ fun LiveScreen(owner: String, openMarket: (String, String?) -> Unit) {
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val seen = remember { mutableSetOf<Any>() }
     DiscRefresh(refreshing, vm::refresh, Modifier.statusBarsPadding()) { LazyColumn(Modifier.fillMaxSize()) {
-        item { Header("[buzzer]", hero = true) }
+        item { Header("[buzzer]") }
         if (ui.games.isNotEmpty()) item { ScoreStrip(ui.games) { openMarket(it, null) } }
         item { FinishSetupCard(owner) }
         when {
@@ -74,11 +74,11 @@ fun FinishSetupCard(owner: String) {
     val c = Buzzer.colors
     Column(
         Modifier.padding(horizontal = 24.dp, vertical = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.shading).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Txt("Finish setting up trading", Buzzer.type.title)
+        Txt("Finish setup", Buzzer.type.title)
         SetupSteps(r, ui.step)
         ErrorLine(ui.error)
-        PrimaryButton("Continue setup", { vm.start(sender) }, Modifier.fillMaxWidth(), loading = ui.busy == Busy.Setup, large = false)
+        PrimaryButton("Continue", { vm.start(sender) }, Modifier.fillMaxWidth(), loading = ui.busy == Busy.Setup, large = false)
     }
 }

@@ -34,15 +34,14 @@ import androidx.compose.ui.unit.dp
 import markets.buzzer.ui.brand.BrandWordmark
 import markets.buzzer.ui.theme.Buzzer
 
-/** Header row: bracket wordmark on the left, optional actions on the right. [hero] adds the shared intro disc. */
+/** Header row: bracket wordmark on the left, optional actions on the right. The mark carries its own record, so no disc. */
 @Composable
-fun Header(title: String, modifier: Modifier = Modifier, hero: Boolean = false, actions: @Composable RowScope.() -> Unit = {}) {
+fun Header(title: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
         modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (hero) PlainDisc(36.dp, Modifier.shared("hero-disc", root = true))
         if (title == "[buzzer]") BrandWordmark(26.dp, Modifier.shared("wordmark", bounds = true, root = true))
         else Txt(title, Buzzer.type.superTitle)
         Spacer(Modifier.weight(1f))
@@ -68,7 +67,7 @@ fun Spinner(modifier: Modifier = Modifier) =
 fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Buzzer.colors
     Box(
-        modifier.size(44.dp).clip(RoundedCornerShape(20.dp)).background(c.shading).pressable(onClick = onClick),
+        modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(c.shading).pressable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(20.dp)) {

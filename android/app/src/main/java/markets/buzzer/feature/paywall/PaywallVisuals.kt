@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
 import markets.buzzer.ui.theme.Buzzer
 import markets.buzzer.ui.theme.LocalMotion
@@ -31,7 +32,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Slow drifting greyscale blobs behind the pass, faded into the page at both edges so no seam shows. */
+/** The pass stage: drifting greyscale light, faded into the page at both edges, with a soft ground shadow under the card. */
 @Composable
 fun Modifier.backdrop(): Modifier {
     val c = Buzzer.colors
@@ -42,15 +43,17 @@ fun Modifier.backdrop(): Modifier {
         val a = (p * 2 * PI).toFloat()
         fun blob(color: Color, cx: Float, cy: Float, r: Float) =
             drawCircle(Brush.radialGradient(listOf(color, Color.Transparent), Offset(cx, cy), r), r, Offset(cx, cy))
-        blob(c.label.copy(alpha = 0.10f), size.width * (0.25f + 0.15f * cos(a)), size.height * (0.3f + 0.1f * sin(a)), size.width * 0.6f)
-        blob(c.label.copy(alpha = 0.07f), size.width * (0.8f - 0.15f * sin(a)), size.height * (0.25f + 0.12f * cos(a)), size.width * 0.55f)
-        blob(c.label.copy(alpha = 0.06f), size.width * 0.5f, size.height * (0.55f + 0.08f * sin(a * 2)), size.width * 0.7f)
+        blob(c.label.copy(alpha = 0.16f), size.width * (0.25f + 0.15f * cos(a)), size.height * (0.3f + 0.1f * sin(a)), size.width * 0.6f)
+        blob(c.label.copy(alpha = 0.11f), size.width * (0.8f - 0.15f * sin(a)), size.height * (0.25f + 0.12f * cos(a)), size.width * 0.55f)
+        blob(c.label.copy(alpha = 0.08f), size.width * 0.5f, size.height * (0.55f + 0.08f * sin(a * 2)), size.width * 0.7f)
         // Overdraw by 2px past each edge: a fractional bottom row otherwise shows as a 1px seam.
         val bleed = 2.dp.toPx()
         drawRect(
             Brush.verticalGradient(0f to c.background, 0.25f to Color.Transparent, 0.6f to Color.Transparent, 0.95f to c.background, startY = -bleed, endY = size.height + bleed),
             topLeft = Offset(0f, -bleed), size = Size(size.width, size.height + bleed * 2),
         )
+        val floor = Offset(size.width / 2, size.height * 0.86f)
+        scale(1f, 0.18f, floor) { drawCircle(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.22f), Color.Transparent), floor, size.width * 0.42f), size.width * 0.42f, floor) }
     }
 }
 
@@ -104,7 +107,7 @@ fun BenefitIllustration(kind: Illo, modifier: Modifier = Modifier) {
             }
             Illo.Fast -> {
                 drawCircle(c.shadingDark, w * 0.42f, style = Stroke(3.dp.toPx()))
-                drawArc(c.label, -90f, 360f * p, false, Offset(w * 0.08f, h * 0.08f), Size(w * 0.84f, h * 0.84f), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+                drawArc(c.label, -90f + 360f * p, 110f, false, Offset(w * 0.08f, h * 0.08f), Size(w * 0.84f, h * 0.84f), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
             }
             Illo.Leverage -> (0..2).forEach { i ->
                 val bar = h * (0.25f + 0.25f * i) * (0.6f + 0.4f * p)

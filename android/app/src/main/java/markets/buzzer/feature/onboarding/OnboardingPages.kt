@@ -41,11 +41,13 @@ import kotlin.random.Random
 val SPORTS = listOf("football" to "Football", "nba" to "NBA", "nfl" to "NFL", "tennis" to "Tennis")
 
 @Composable
-fun PageText(title: String, body: String) {
+fun PageText(title: String, body: String? = null) {
     Column(Modifier.widthIn(max = 342.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Txt(title, Buzzer.type.superTitle, align = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Txt(body, Buzzer.type.body, color = Buzzer.colors.secondaryLabel, align = TextAlign.Center)
+        body?.let {
+            Spacer(Modifier.height(8.dp))
+            Txt(it, Buzzer.type.subhead, color = Buzzer.colors.secondaryLabel, align = TextAlign.Center)
+        }
     }
 }
 
@@ -75,14 +77,11 @@ fun MovingPriceDemo() {
         Modifier.widthIn(max = 342.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.shading).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Txt("NBA, Q3 4:12", Buzzer.type.footnote, color = c.secondaryLabel)
-            LiveTag()
-        }
-        Txt("Home side wins tonight?", Buzzer.type.bodyMedium)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RollingText(pct(points.last()), points.last(), Buzzer.type.display)
             DeltaChip(points.last() - points[points.size - 2])
+            Spacer(Modifier.weight(1f))
+            LiveTag()
         }
         AreaChart(points, Modifier.fillMaxWidth().height(96.dp))
     }

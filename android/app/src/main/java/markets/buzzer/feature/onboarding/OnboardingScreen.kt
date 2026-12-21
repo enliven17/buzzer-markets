@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -78,19 +77,19 @@ fun OnboardingScreen(resume: Boolean) {
                 when (page) {
                     0 -> {
                         Box(visual) { HeroTile(hero) }
-                        Box(copy) { PageText("A sharper way to watch the game", "[buzzer] runs a market on every live game. Call the outcome while it is still being decided.") }
+                        Box(copy) { PageText("Call the game live") }
                     }
                     1 -> {
                         Box(visual) { MovingPriceDemo() }
-                        Box(copy) { PageText("Prices move with the game", "Every basket, goal and break of serve moves the price. Buy Yes or No at any moment and sell before the whistle.") }
+                        Box(copy) { PageText("Prices move with play") }
                     }
                     2 -> {
-                        Box(copy) { PageText("Pick your sports", "We put these games first in your feed.") }
+                        Box(copy) { PageText("Pick your sports") }
                         Box(visual) { SportPicker(state.sports, vm::toggle) }
                     }
                     else -> {
                         Box(visual) { PlainDisc(150.dp, hero) }
-                        Box(copy) { PageText("Connect your wallet", "Trades are signed in your Solana wallet on devnet. Your keys never leave it.") }
+                        Box(copy) { PageText("Connect your wallet", "Devnet only. Your keys stay in your wallet.") }
                     }
                 }
             }
@@ -109,12 +108,6 @@ fun OnboardingScreen(resume: Boolean) {
                 enabled = !(pager.currentPage == 2 && state.sports.isEmpty()),
                 modifier = Modifier.widthIn(max = 342.dp).fillMaxWidth(),
                 onClick = { if (last) vm.connect(sender) else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-            )
-            Txt(
-                "Test network only. Balances have no real-world value.",
-                Buzzer.type.footnote,
-                color = Buzzer.colors.secondaryLabel,
-                align = TextAlign.Center,
             )
         }
     }
