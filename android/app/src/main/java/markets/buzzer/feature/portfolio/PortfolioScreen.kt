@@ -86,7 +86,7 @@ fun PortfolioScreen(owner: String?, openMarket: (String, String?) -> Unit, brows
     }
     ui.holdings.firstOrNull { it.key == selling }?.let { h ->
         SellSheet(h, ui.busy == h.key, ui.error, onDismiss = { selling = null }) {
-            if (h.resolved) vm.claim(sender, h) else vm.close(sender, h)
+            if (h.resolved) vm.claim(sender, h) else if (!h.settling) vm.close(sender, h)
         }
     }
     if (membership) MembershipSheet(null, onDismiss = { membership = false; vm.refresh() })

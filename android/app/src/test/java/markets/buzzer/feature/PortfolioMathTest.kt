@@ -13,6 +13,7 @@ import markets.buzzer.feature.portfolio.passLeft
 import markets.buzzer.feature.portfolio.settledByDay
 import markets.buzzer.feature.portfolio.winRate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,6 +78,13 @@ class PortfolioMathTest {
         val won = Holding(Position(3, "yes", 10.0), market(1.0, state = "resolved", outcome = "yes"))
         assertEquals(1 to 1, winRate(listOf(yes, no, won)))
         assertNull(winRate(listOf(yes)))
+    }
+
+    @Test fun `closed, proposed and disputed markets are settling`() {
+        listOf("closed", "proposed", "disputed").forEach { assertTrue(Holding(Position(1, "yes", 1.0), market(0.5, state = it)).settling) }
+        assertFalse(Holding(Position(1, "yes", 1.0), market(0.5)).settling)
+        assertFalse(Holding(Position(1, "yes", 1.0), market(1.0, state = "resolved", outcome = "yes")).settling)
+        assertFalse(Holding(Position(1, "yes", 1.0), null).settling)
     }
 
     @Test fun `activity kind comes from the anchor instruction log`() {

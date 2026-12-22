@@ -16,6 +16,8 @@ data class Holding(val position: Position, val market: Market?, val game: Game? 
     /** Resolved without a winner: each side is refunded at the final YES price, neither a win nor a loss. */
     val voided get() = resolved && (market?.outcome ?: "invalid") == "invalid"
     val decided get() = resolved && !voided
+    /** Closed, proposed or disputed: trading has stopped and nothing pays out yet. */
+    val settling get() = market?.state?.let { it != "open" && it != "resolved" } == true
     val yes get() = position.side == "yes"
     val live get() = game?.live == true
 

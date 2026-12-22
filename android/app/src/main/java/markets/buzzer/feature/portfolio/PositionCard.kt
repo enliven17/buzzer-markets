@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import markets.buzzer.data.api.Game
 import markets.buzzer.ui.components.PrimaryButton
 import markets.buzzer.ui.components.ProbabilityStrip
+import markets.buzzer.ui.components.SecondaryButton
 import markets.buzzer.ui.components.TintButton
 import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.components.VinylDisc
@@ -107,6 +108,7 @@ fun SellSheet(h: Holding, busy: Boolean, error: String?, onDismiss: () -> Unit, 
             }
             error?.takeIf { it.isNotBlank() }?.let { Txt(it, t.footnote, color = c.downText) }
             if (h.resolved) PrimaryButton(if (h.won || h.voided) "Claim ${usd(h.value)}" else "Close out", onConfirm, Modifier.fillMaxWidth(), loading = busy)
+            else if (h.settling) SecondaryButton("Settling", {}, Modifier.fillMaxWidth(), enabled = false)
             else TintButton("Sell for ${usd(h.value)}", up = false, onClick = onConfirm, modifier = Modifier.fillMaxWidth(), loading = busy, large = true)
         }
     }
