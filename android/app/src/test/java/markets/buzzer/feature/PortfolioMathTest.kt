@@ -14,6 +14,7 @@ import markets.buzzer.feature.portfolio.settledByDay
 import markets.buzzer.feature.portfolio.winRate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PortfolioMathTest {
@@ -65,6 +66,17 @@ class PortfolioMathTest {
         assertEquals(listOf(now - DAY), settledByDay(listOf(won, lost), 0).map { it.first })
         assertEquals(3L to 0.9f, passLeft(now + 3 * DAY, 30 * DAY, now))
         assertNull(passLeft(now - 1, 30 * DAY, now))
+    }
+
+    @Test fun `invalid outcome refunds at the final price and stays out of the win rate`() {
+        val yes = Holding(Position(1, "yes", 10.0, margin = 5.0), market(0.3, state = "resolved", outcome = "invalid"))
+        val no = Holding(Position(2, "no", 10.0, margin = 5.0), market(0.3, state = "resolved"))
+        assertTrue(yes.voided && no.voided)
+        assertEquals(3.0, yes.value, 1e-9)
+        assertEquals(7.0, no.value, 1e-9)
+        val won = Holding(Position(3, "yes", 10.0), market(1.0, state = "resolved", outcome = "yes"))
+        assertEquals(1 to 1, winRate(listOf(yes, no, won)))
+        assertNull(winRate(listOf(yes)))
     }
 
     @Test fun `activity kind comes from the anchor instruction log`() {

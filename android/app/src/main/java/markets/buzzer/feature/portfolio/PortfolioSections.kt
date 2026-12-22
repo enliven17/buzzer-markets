@@ -63,7 +63,7 @@ fun SettledDay(day: Long, items: List<Holding>, onOpen: (Holding) -> Unit) {
                     Txt(if (h.yes) "Yes" else "No", t.footnote, color = c.secondaryLabel)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Txt(if (h.won) "Won" else "Lost", t.subheadMedium, color = if (h.won) c.upText else c.downText)
+                    Txt(if (h.won) "Won" else if (h.voided) "Refunded" else "Lost", t.subheadMedium, color = if (h.won) c.upText else if (h.voided) c.label else c.downText)
                     Txt(usd(h.value), t.footnote, color = c.secondaryLabel)
                 }
             }

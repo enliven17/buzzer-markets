@@ -106,7 +106,7 @@ fun SellSheet(h: Holding, busy: Boolean, error: String?, onDismiss: () -> Unit, 
                 SheetFact("P&L", signedUsd(h.unrealized), Modifier.weight(1f), if (h.unrealized >= 0) c.upText else c.downText)
             }
             error?.takeIf { it.isNotBlank() }?.let { Txt(it, t.footnote, color = c.downText) }
-            if (h.resolved) PrimaryButton(if (h.won) "Claim ${usd(h.value)}" else "Close out", onConfirm, Modifier.fillMaxWidth(), loading = busy)
+            if (h.resolved) PrimaryButton(if (h.won || h.voided) "Claim ${usd(h.value)}" else "Close out", onConfirm, Modifier.fillMaxWidth(), loading = busy)
             else TintButton("Sell for ${usd(h.value)}", up = false, onClick = onConfirm, modifier = Modifier.fillMaxWidth(), loading = busy, large = true)
         }
     }

@@ -14,7 +14,7 @@ data class ProfileStats(val markets: Int, val wins: Int, val settled: Int, val b
 fun profileStats(holdings: List<Holding>): ProfileStats {
     val (wins, settled) = winRate(holdings) ?: (0 to 0)
     val best = holdings.filter { it.won }.maxOfOrNull { it.value - it.position.margin }?.takeIf { it > 0 }
-    val results = holdings.filter { it.resolved }.sortedByDescending { it.market?.closeTime ?: 0 }.map { it.won }
+    val results = holdings.filter { it.decided }.sortedByDescending { it.market?.closeTime ?: 0 }.map { it.won }
     val run = results.takeWhile { it == results.firstOrNull() }.size
     return ProfileStats(
         markets = holdings.map { it.position.marketId }.distinct().size,

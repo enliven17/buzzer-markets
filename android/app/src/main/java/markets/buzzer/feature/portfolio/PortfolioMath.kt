@@ -13,10 +13,13 @@ data class Holding(val position: Position, val market: Market?, val game: Game? 
     val key get() = "${position.marketId}-${position.side}"
     val resolved get() = market?.state == "resolved"
     val won get() = resolved && market?.outcome == position.side
+    /** Resolved without a winner: each side is refunded at the final YES price, neither a win nor a loss. */
+    val voided get() = resolved && (market?.outcome ?: "invalid") == "invalid"
+    val decided get() = resolved && !voided
     val yes get() = position.side == "yes"
     val live get() = game?.live == true
 
-    /** Price of this side now; resolved markets pay 1 or 0 per share. */
+    /** Price of this side now; resolved markets pay 1 or 0 per share, voided ones the final price. */
     val price: Double get() = priceAt(Long.MAX_VALUE)
 
     /** Entry price per share from what went in (own margin plus borrowed funds). */
@@ -30,7 +33,7 @@ data class Holding(val position: Position, val market: Market?, val game: Game? 
     /** This side's price at [t] (seconds) from the market history; the last known price before it, else the first. */
     fun priceAt(t: Long): Double {
         val m = market ?: return avgPrice
-        if (resolved && t >= m.closeTime) return if (won) 1.0 else 0.0
+        if (resolved && t >= m.closeTime) return if (voided) (if (yes) m.yesPrice else 1 - m.yesPrice) else if (won) 1.0 else 0.0
         val yesP = if (t == Long.MAX_VALUE) m.yesPrice else m.history.lastOrNull { it.t <= t }?.p ?: m.history.firstOrNull()?.p ?: m.yesPrice
         return if (yes) yesP else 1 - yesP
     }
@@ -72,9 +75,9 @@ fun dayChange(balance: Double, holdings: List<Holding>, now: Long): Pair<Double,
     return d to if (then > 0) d / then else 0.0
 }
 
-/** Wins over settled positions still on the account, or null before anything settles. */
+/** Wins over settled positions still on the account (voided ones left out), or null before anything settles. */
 fun winRate(holdings: List<Holding>): Pair<Int, Int>? =
-    holdings.filter { it.resolved }.takeIf { it.isNotEmpty() }?.let { s -> s.count { it.won } to s.size }
+    holdings.filter { it.decided }.takeIf { it.isNotEmpty() }?.let { s -> s.count { it.won } to s.size }
 
 /** Settled positions, newest day first, keyed by the day they closed (seconds at local midnight). */
 fun settledByDay(holdings: List<Holding>, zoneOffsetSec: Long): List<Pair<Long, List<Holding>>> =
