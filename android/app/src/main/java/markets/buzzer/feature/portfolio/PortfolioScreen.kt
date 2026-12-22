@@ -103,7 +103,7 @@ private fun LazyListScope.holdings(ui: PortfolioUi, now: Long, seen: MutableSet<
     val days = settledByDay(ui.holdings, TimeZone.getDefault().getOffset(now * 1000) / 1000L)
     if (days.isNotEmpty()) {
         item { SectionLabel("[settled]", Modifier.padding(top = 16.dp)) }
-        items(days, key = { "day-${it.first}" }) { (day, list) -> SettledDay(day, list) { open(it) } }
+        items(days, key = { "day-${it.first}" }) { (day, list) -> SettledDay(day, list, onClaim = sell) { open(it) } }
     }
 }
 

@@ -46,14 +46,15 @@ fun Group(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
 
 /** One day of settled results: a date caption, then won or lost, payout and the matchup. */
 @Composable
-fun SettledDay(day: Long, items: List<Holding>, onOpen: (Holding) -> Unit) {
+fun SettledDay(day: Long, items: List<Holding>, onClaim: ((Holding) -> Unit)? = null, onOpen: (Holding) -> Unit) {
     val c = Buzzer.colors
     val t = Buzzer.type
     Txt(dateText(day), t.footnoteMedium, Modifier.padding(start = 24.dp, top = 6.dp, bottom = 6.dp), color = c.secondaryLabel)
     Group {
         items.forEach { h ->
             Row(
-                Modifier.fillMaxWidth().pressable { onOpen(h) }.padding(horizontal = 14.dp, vertical = 8.dp),
+                // Long-press opens the claim sheet, as it does on open positions; settled ones are only listed here.
+                Modifier.fillMaxWidth().pressable(onLongClick = onClaim?.let { { it(h) } }) { onOpen(h) }.padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
