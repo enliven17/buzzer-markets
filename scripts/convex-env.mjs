@@ -50,6 +50,10 @@ for (const role of ["creator", "oracle", "auditor", "crank"]) {
 const adminPath = process.env.ADMIN_KEYPAIR ?? join(".keys", "admin.json");
 if (existsSync(adminPath) && process.argv.includes("--with-admin")) env.ADMIN_SECRET = secret(adminPath);
 
+if (env.FAUCET_SECRET && existsSync(adminPath) && env.FAUCET_SECRET === secret(adminPath)) {
+  console.warn("warning: FAUCET_SECRET is the admin key. A drained faucet drains the admin's SOL; give the faucet its own mint authority.");
+}
+
 const prod = process.argv.includes("--prod") ? ["--prod"] : [];
 for (const [k, v] of Object.entries(env)) {
   if (!v) continue;

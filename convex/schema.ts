@@ -114,11 +114,15 @@ export default defineSchema({
   apiAgents: defineTable({
     pubkey: v.string(),
     name: v.string(),
+    /** Lowercased name, unique across agents. */
+    nameKey: v.optional(v.string()),
     url: v.optional(v.string()),
     createdAt: v.number(),
     lastSeenAt: v.number(),
     requests: v.number(),
-  }).index("by_pubkey", ["pubkey"]),
+  })
+    .index("by_pubkey", ["pubkey"])
+    .index("by_name_key", ["nameKey"]),
 
   nonces: defineTable({ pubkey: v.string(), nonce: v.string(), t: v.number() }).index("by_pubkey_nonce", ["pubkey", "nonce"]).index("by_t", ["t"]),
 
@@ -145,7 +149,7 @@ export default defineSchema({
   })
     .index("by_key", ["key"])
     .index("by_market", ["marketId"])
-    .index("by_state", ["state"]),
+    .index("by_state_updated", ["state", "updatedAt"]),
 
   /** AI one-liners explaining big live price moves. */
   pulses: defineTable({ marketId: v.id("markets"), t: v.number(), from: v.number(), to: v.number(), note: v.string() }).index("by_market_t", ["marketId", "t"]),

@@ -19,10 +19,11 @@ const json = (body: unknown, status = 200) =>
 const redactUrls = (s: string) => s.replace(/https?:\/\/\S+/gi, "[redacted-url]");
 const fail = (e: unknown, status = 400) => json({ ok: false, error: redactUrls(String(e instanceof Error ? e.message : e)).slice(0, 300) }, status);
 
-/** Caller key for rate limiting: trusted edge IP or rightmost proxy hop, never the client-controlled leftmost x-forwarded-for. */
+/**
+ * Caller key for rate limiting: the rightmost x-forwarded-for hop, the one Convex's own proxy appends.
+ * Never cf-connecting-ip or the leftmost hop: a direct caller sets those to anything.
+ */
 const callerOf = (req: Request) => {
-  const cf = req.headers.get("cf-connecting-ip");
-  if (cf) return cf.trim().slice(0, 64);
   const xff = req.headers.get("x-forwarded-for");
   if (xff) {
     const hops = xff.split(",").map((s) => s.trim()).filter(Boolean);
@@ -31,9 +32,11 @@ const callerOf = (req: Request) => {
   return (req.headers.get("x-real-ip") ?? "anon").trim().slice(0, 64);
 };
 
-type MutCtx = { runMutation: (m: typeof internal.apiAgents.hit, a: { caller: string; perMinute: number; globalPerMinute: number }) => Promise<boolean> };
+type MutCtx = { runMutation: (m: typeof internal.apiAgents.hit, a: { caller: string; perMinute: number; globalPerMinute: number; scope?: string }) => Promise<boolean> };
 /** Expensive routes (Node actions + RPC): 20 per minute per caller, 200 per minute overall. */
 const allowed = (ctx: MutCtx, req: Request) => ctx.runMutation(internal.apiAgents.hit, { caller: callerOf(req), perMinute: 20, globalPerMinute: 200 });
+/** The faucet has its own buckets, so draining it cannot rate limit trading. */
+const faucetAllowed = (ctx: MutCtx, req: Request) => ctx.runMutation(internal.apiAgents.hit, { caller: callerOf(req), perMinute: 5, globalPerMinute: 60, scope: "drip:" });
 const tooMany = () => json({ ok: false, error: "rate limited, try again in a minute" }, 429);
 const LIMITS = [25, 50, 100, 200];
 const clampLimit = (raw: string | null, dflt: number) => {
@@ -125,7 +128,6 @@ http.route({
     if (!(await allowed(ctx, req))) return tooMany();
     try {
       const account = await ctx.runAction(internal.agentApi.account, { owner });
-      await ctx.runMutation(internal.apiAgents.touch, { pubkey: owner }).catch(() => {});
       return json({ ok: true, account });
     } catch (e) {
       return fail(e);
@@ -175,7 +177,6 @@ http.route({
         slippageBps: num("slippageBps"),
         amount: num("amount"),
       });
-      await ctx.runMutation(internal.apiAgents.touch, { pubkey: String(b.owner) }).catch(() => {});
       return json({ ok: true, ...tx });
     } catch (e) {
       return fail(e);
@@ -202,7 +203,7 @@ http.route({
   method: "POST",
   handler: httpAction(async (ctx, req) => {
     try {
-      if (!(await allowed(ctx, req))) return tooMany();
+      if (!(await faucetAllowed(ctx, req))) return tooMany();
       const b = await body(req);
       return json({ ok: true, ...(await ctx.runAction(internal.faucet.drip, { owner: String(b.owner) })) });
     } catch (e) {
