@@ -324,6 +324,17 @@ pub fn close(
     Ok(r)
 }
 
+/// A session-key fill must land within this many price points of the time-weighted mark.
+/// shortcut: a fixed band, so right after a big swing (a goal) session trades fail until the mark catches up; wallet-signed trades are unaffected.
+pub const SESSION_BAND: f64 = 0.30;
+
+/// One-sided: a buy may not pay far above the mark, a sale may not take far below it.
+pub fn near_mark(m: &Market, side_u8: u8, avg_price: f64, buying: bool) -> Result<bool> {
+    let mark = price(m.mark_z, side_of(side_u8)?);
+    let gap = if buying { avg_price - mark } else { mark - avg_price };
+    Ok(avg_price.is_finite() && gap <= SESSION_BAND)
+}
+
 /// Mark-based health: value of the shares at the time-weighted mark, no AMM.
 pub fn mark_health(m: &Market, p: &Position, now: i64) -> Result<Health> {
     let side = side_of(p.side)?;
@@ -352,7 +363,9 @@ pub fn liquidate(m: &mut Market, u: &mut UserAccount, side_u8: u8, now: i64) -> 
     sync_liquidity(m, now);
     update_mark(m, now);
     accrue(&mut pos, m.params.borrow_bps_per_hour as u64, now);
-    let h = mark_health(m, &pos, now)?;
+    let mut h = mark_health(m, &pos, now)?;
+    // Both the lagging mark and the current price must say underwater: a fast swing back must not seize a healthy position.
+    h.liquidatable = h.liquidatable && health(m, &pos, now)?.liquidatable;
     let halted = now >= m.close_time - m.params.halt_secs;
     require!(h.liquidatable || halted, BuzzerError::Healthy);
 
@@ -671,6 +684,27 @@ mod tests {
         assert!(r.penalty > 0 || r.to_user == 0);
         assert_eq!(total(&m, &[&a, &whale]), t0);
         check_solvency(&m).unwrap();
+    }
+
+    #[test]
+    fn swing_back_blocks_liquidation_and_band_bounds_session_fills() {
+        let mut m = market(5_000 * USDC, 20_000 * USDC, 0.0);
+        let mut a = user(1_000 * USDC);
+        open(&mut m, &mut a, 0, 200 * USDC, 50_000, 0, HOUR).unwrap();
+        let pos = a.positions[a.find(1, 0).unwrap()];
+        // The mark says underwater, the current price has swung back: not liquidatable.
+        m.mark_z = -3.0;
+        m.mark_t = 2 * HOUR;
+        assert!(mark_health(&m, &pos, 2 * HOUR).unwrap().liquidatable);
+        assert!(!health(&m, &pos, 2 * HOUR).unwrap().liquidatable);
+        assert!(liquidate(&mut m, &mut a, 0, 2 * HOUR).is_err());
+        // Band: mark YES ~0.5; a buy at 0.85 is refused, a buy at 0.6 or a sale at 0.85 is fine.
+        m.mark_z = 0.0;
+        assert!(!near_mark(&m, 0, 0.85, true).unwrap());
+        assert!(near_mark(&m, 0, 0.6, true).unwrap());
+        assert!(near_mark(&m, 0, 0.85, false).unwrap());
+        assert!(!near_mark(&m, 0, 0.15, false).unwrap());
+        assert!(!near_mark(&m, 0, f64::NAN, true).unwrap());
     }
 
     #[test]

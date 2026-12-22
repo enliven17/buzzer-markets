@@ -146,6 +146,9 @@ pub mod buzzer {
         p.bump = ctx.bumps.pass;
         let add = c.pass_secs.checked_mul(periods as i64).ok_or(BuzzerError::Math)?;
         p.expires_at = p.expires_at.max(now).checked_add(add).ok_or(BuzzerError::Math)?;
+        // At most a year ahead, so a free pass (price 0) cannot be stacked for decades.
+        let cap = c.pass_secs.checked_mul(12).and_then(|x| now.checked_add(x)).ok_or(BuzzerError::Math)?;
+        require!(p.expires_at <= cap, BuzzerError::InvalidParams);
         emit!(PassBought { owner: p.owner, periods, amount, expires_at: p.expires_at });
         Ok(())
     }
@@ -273,6 +276,10 @@ pub mod buzzer {
         let m = &mut ctx.accounts.market;
         let u = &mut ctx.accounts.user;
         let r = engine::open(m, u, side, margin, lev_bps, min_shares, now)?;
+        if ctx.accounts.signer.key() != ctx.accounts.authority.key() {
+            let avg = (r.notional - r.fee) as f64 / r.shares as f64;
+            require!(engine::near_mark(m, side, avg, true)?, BuzzerError::Slippage);
+        }
         emit!(PositionOpened {
             market_id: m.id,
             owner: u.owner,
@@ -302,6 +309,9 @@ pub mod buzzer {
         let m = &mut ctx.accounts.market;
         let u = &mut ctx.accounts.user;
         let r = engine::close(m, u, side, fraction_bps, min_out, now)?;
+        if ctx.accounts.signer.key() != ctx.accounts.authority.key() && r.shares > 0 {
+            require!(engine::near_mark(m, side, r.gross as f64 / r.shares as f64, false)?, BuzzerError::Slippage);
+        }
         emit!(PositionClosed {
             market_id: m.id,
             owner: u.owner,
