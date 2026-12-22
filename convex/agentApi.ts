@@ -38,7 +38,10 @@ export const quote = internalAction({
     const side = SIDES[a.side as keyof typeof SIDES];
     if (side === undefined) throw new Error("side must be yes or no");
     const info = poolOf(live);
-    const q = amm.quoteOpen(info.pool, side, Math.round(a.margin * 1e6), Math.round(a.leverage * 10_000));
+    const cap = side === 0 ? info.maxLeverage : info.maxLeverageNo;
+    // Quote at most the cap, so the figures match what a trade can open; maxLeverage tells the client to clamp.
+    const leverage = Math.max(1, Math.min(a.leverage, cap));
+    const q = amm.quoteOpen(info.pool, side, Math.round(a.margin * 1e6), Math.round(leverage * 10_000));
     if (!q) throw new Error("trade too large for current liquidity");
     return {
       marketId: a.marketId,
@@ -158,7 +161,10 @@ export const buildTx = internalAction({
           if (bad) throw new Error(bad);
           const levBps = Math.round((a.leverage ?? 1) * 10_000);
           const margin = usd(a.margin);
-          const q = amm.quoteOpen(poolOf(live).pool, side, Number(margin), levBps);
+          const info = poolOf(live);
+          const cap = side === 0 ? info.maxLeverage : info.maxLeverageNo;
+          if (levBps > Math.round(cap * 10_000)) throw new Error(`leverage above the market cap of ${cap}x`);
+          const q = amm.quoteOpen(info.pool, side, Number(margin), levBps);
           if (!q) throw new Error("trade too large for current liquidity");
           const minShares = BigInt(Math.floor((q.shares * (10_000 - slip)) / 10_000));
           ixs = [ix.openPosition({ signer, authority: owner, marketId, side, margin, levBps: BigInt(levBps), minShares, sessionToken })];
