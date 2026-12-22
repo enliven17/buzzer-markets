@@ -30,7 +30,7 @@ export function useEspnSummary(game: Pick<Game, "key" | "sport" | "league" | "st
       }
     };
     void load();
-    const t = live ? window.setInterval(load, REFRESH_MS) : 0;
+    const t = live ? window.setInterval(() => document.visibilityState === "visible" && void load(), REFRESH_MS) : 0;
     return () => {
       alive = false;
       window.clearInterval(t);

@@ -7,7 +7,7 @@ import { useEspnSummary } from "@/hooks/use-espn-summary";
 import { useGame, useMarketDetail, usePulses } from "@/hooks/use-games";
 import { useLivePrice } from "@/hooks/use-live-price";
 import { type Game, isLive, isReplayMarket, lateLabel, type Pulse } from "@/lib/games";
-import type { Market, Side } from "@/lib/types";
+import type { Market } from "@/lib/types";
 
 import { ActivityFeed } from "./activity-feed";
 import { GameStats } from "./game-stats";
@@ -34,7 +34,6 @@ export interface MarketViewProps {
   game: Game | null;
   pulses: Pulse[];
   serverNow: number;
-  initialSide: Side;
   /** Board games for the "more games" row, kept live on the client. */
   others: Game[];
 }
@@ -47,7 +46,7 @@ const FRAMES: { value: Frame; label: string }[] = [
 ];
 const SPAN: Record<Frame, number> = { "1m": 60, "5m": 300, game: Infinity };
 
-export function MarketView({ routeId, market: seed, game: seedGame, pulses: seedPulses, serverNow, initialSide, others }: MarketViewProps) {
+export function MarketView({ routeId, market: seed, game: seedGame, pulses: seedPulses, serverNow, others }: MarketViewProps) {
   const market = useMarketDetail(routeId, seed) ?? seed;
   // liveData queries take the Convex doc id, which the game row carries.
   const gameId = seedGame?.marketId ?? routeId;
@@ -126,7 +125,7 @@ export function MarketView({ routeId, market: seed, game: seedGame, pulses: seed
         <aside className="max-md:hidden">
           <div className="sticky top-[108px] flex flex-col gap-12">
             <div className="rounded-24 bg-secondary-background-dark p-24">
-              <OrderPanel {...panel} initialSide={initialSide} />
+              <OrderPanel {...panel} />
             </div>
             <PositionCard market={market} live={live} />
           </div>

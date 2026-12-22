@@ -65,14 +65,9 @@ export async function getMarkets(query: MarketQuery = {}): Promise<Market[]> {
 
 export async function getMarket(id: string): Promise<Market | null> {
   if (CONVEX_ENABLED) {
-    return safe(
-      "markets.get",
-      async () => {
-        const m = await cachedQuery(api.markets.get, { id });
-        return m ? toMarket(m) : null;
-      },
-      null,
-    );
+    // Not wrapped in safe(): a failed read must throw, or the page would be cached as a 404.
+    const m = await cachedQuery(api.markets.get, { id });
+    return m ? toMarket(m) : null;
   }
   const { markets } = await mocks();
   return markets.find((m) => m.id === id) ?? null;

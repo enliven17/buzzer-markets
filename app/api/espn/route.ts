@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(`${ESPN_BASE}/${SPORT_PATH[sport]}/${league}/summary?event=${event}`, { next: { revalidate: 15 }, signal: AbortSignal.timeout(6_000) });
     if (!res.ok) return NextResponse.json({ error: "upstream" }, { status: 502 });
-    return NextResponse.json(parseSummary((await res.json()) as RawSummary, sport), { headers: { "cache-control": "public, max-age=15" } });
+    return NextResponse.json(parseSummary((await res.json()) as RawSummary, sport), { headers: { "cache-control": "public, max-age=15, s-maxage=30" } });
   } catch {
     return NextResponse.json({ error: "upstream" }, { status: 502 });
   }

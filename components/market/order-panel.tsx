@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { useBuzzerAccount } from "@/hooks/use-buzzer-account";
 import { useNow } from "@/hooks/use-now";
+import { useUrlQuery } from "@/hooks/use-url-query";
 import { formatCents, formatNumber, formatUsd } from "@/lib/format";
 import { type CapParams, leverageCap, maxFeasibleLeverage, maxFeasibleMargin, quoteBet } from "@/lib/leverage";
 import type { LiveMarket } from "@/lib/live";
@@ -31,8 +32,11 @@ export interface OrderPanelProps {
 }
 
 /** Yes/No, amount, leverage 1x to 3x, the quote, and the gated buy button. */
-export function OrderPanel({ market, live, price, serverNow, initialSide = "yes", className }: OrderPanelProps) {
-  const [side, setSide] = useState<Side>(initialSide);
+export function OrderPanel({ market, live, price, serverNow, initialSide, className }: OrderPanelProps) {
+  // Price links carry ?side until the user picks one.
+  const linkedSide: Side = useUrlQuery().get("side") === "no" ? "no" : "yes";
+  const [pickedSide, setSide] = useState<Side | null>(initialSide ?? null);
+  const side = pickedSide ?? linkedSide;
   const [amountText, setAmountText] = useState("20");
   const [leverage, setLeverage] = useState<"1" | "2" | "3">("1");
   const { snap, ready } = useBuzzerAccount();
