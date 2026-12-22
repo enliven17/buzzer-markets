@@ -12,19 +12,23 @@ import { auditProposal } from "../agents/audit";
 import { PROPOSE_CONFIDENCE, OracleInput, OracleResult } from "../agents/oracle";
 import { buildPor, promptSpec, reasoningSteps, verifyPor, ProofOfReasoning } from "../agents/por";
 import { OUTCOME, STATE, ix } from "../lib/buzzer";
-import { baseConnection, erConnection, fetchMarket, hexToBytes, keypairFromEnv, sendIxs } from "../lib/buzzer/server";
+import { LiveMarket, baseConnection, erConnection, fetchMarket, hexToBytes, keypairFromEnv, sendIxs } from "../lib/buzzer/server";
 
 const off = () => process.env.BUZZER_BACKEND_OFF === "1";
 const nowSec = () => Math.floor(Date.now() / 1000);
 const OUT: Record<string, number> = { yes: OUTCOME.YES, no: OUTCOME.NO, invalid: OUTCOME.INVALID };
 const OUT_NAME = ["none", "yes", "no", "invalid"];
+const LOCK_MS = 8 * 60_000;
 
 export const run = internalAction({
   args: {},
   handler: async (ctx) => {
     if (off() || !process.env.ORACLE_SECRET) return "off";
-    const lockToken = await ctx.runMutation(internal.markets.acquireLock, { name: "oracle", ttlMs: 8 * 60_000 });
+    const lockToken = await ctx.runMutation(internal.markets.acquireLock, { name: "oracle", ttlMs: LOCK_MS });
     if (!lockToken) return "locked";
+    // Start no new market once the lock is about to lapse, so a second run cannot overlap this one.
+    const deadline = Date.now() + LOCK_MS - 90_000;
+    const late = () => Date.now() > deadline;
     const log: string[] = [];
     try {
       const base = baseConnection();
@@ -34,6 +38,7 @@ export const run = internalAction({
 
       // 1. Close markets whose time is up.
       for (const m of await ctx.runQuery(internal.markets.byStatus, { status: "open", before: nowSec() })) {
+        if (late()) break;
         if (m.chainId === undefined) continue;
         try {
           const live = await fetchMarket(BigInt(m.chainId), base, er);
@@ -60,8 +65,14 @@ export const run = internalAction({
 
       // 2. Resolve closed markets.
       for (const m of await ctx.runQuery(internal.markets.byStatus, { status: "closed" })) {
+        if (late()) break;
         if (m.chainId === undefined || (m.oracleNextAt ?? 0) > nowSec()) continue;
         try {
+          const chain = await fetchMarket(BigInt(m.chainId), base, er);
+          if (chain && (await syncFromChain(ctx, m, chain.account))) {
+            log.push(`#${m.chainId} synced from chain`);
+            continue;
+          }
           const r = await resolveMarket(inputOf(m));
           if (r.verdict === "pending" || r.confidence < PROPOSE_CONFIDENCE) {
             // A council pass costs a whole panel of LLM calls: back off 15 min, doubling, capped at 2 h.
@@ -93,10 +104,11 @@ export const run = internalAction({
       }
 
       // Audit fresh proposals before other lifecycle work can consume their window.
-      const audited = process.env.AUDITOR_SECRET ? await runAudit(ctx).catch((e) => `audit: ${String(e).slice(0, 120)}`) : "audit off";
+      const audited = process.env.AUDITOR_SECRET ? await runAudit(ctx, late).catch((e) => `audit: ${String(e).slice(0, 120)}`) : "audit off";
 
       // 3. Finalize proposals whose window passed.
       for (const m of await ctx.runQuery(internal.markets.byStatus, { status: "proposed" })) {
+        if (late()) break;
         if (m.chainId === undefined) continue;
         try {
           const live = await fetchMarket(BigInt(m.chainId), base, er);
@@ -119,8 +131,14 @@ export const run = internalAction({
 
       // 4. Arbiter: rule on disputes using a second independent pass.
       for (const m of await ctx.runQuery(internal.markets.byStatus, { status: "disputed" })) {
+        if (late()) break;
         if (m.chainId === undefined || (m.oracleNextAt ?? 0) > nowSec()) continue;
         try {
+          const chain = await fetchMarket(BigInt(m.chainId), base, er);
+          if (chain && (await syncFromChain(ctx, m, chain.account))) {
+            log.push(`#${m.chainId} synced from chain`);
+            continue;
+          }
           await arbitrate(ctx, m);
         } catch (e) {
           log.push(`arbiter #${m.chainId}: ${String(e).slice(0, 120)}`);
@@ -148,6 +166,27 @@ const proofOf = (m: Doc<"markets">, r: OracleResult): Promise<ProofOfReasoning> 
 async function markResolved(ctx: Ctx, m: Doc<"markets">, outcome: string, kind: "finalized" | "ruled", agent: string, note: string) {
   await ctx.runMutation(internal.markets.patch, { id: m._id, fields: { status: "resolved", outcome, resolvedAt: nowSec() } });
   await ctx.runMutation(internal.markets.addTrail, { marketId: m._id, kind, actor: kind === "ruled" ? "admin" : "oracle", agent, note: `${note}. Outcome ${outcome.toUpperCase()}.` });
+}
+
+/**
+ * A send whose confirmation threw may still have landed. When the chain is
+ * already past this row's status, mirror it instead of resending propose or rule.
+ */
+async function syncFromChain(ctx: Ctx, m: Doc<"markets">, a: LiveMarket["account"]): Promise<boolean> {
+  const outcome = OUT_NAME[a.outcome];
+  if (a.state === STATE.RESOLVED) {
+    const ruled = m.status === "disputed";
+    await markResolved(ctx, m, outcome, ruled ? "ruled" : "finalized", ruled ? "Arbiter" : "Oracle", "Synced from chain");
+    return true;
+  }
+  if (m.status === "closed" && (a.state === STATE.PROPOSED || a.state === STATE.DISPUTED)) {
+    await ctx.runMutation(internal.markets.patch, {
+      id: m._id,
+      fields: { status: a.state === STATE.PROPOSED ? "proposed" : "disputed", outcome, evidenceHash: Buffer.from(a.evidence_hash).toString("hex"), proposedAt: Number(a.proposed_at) },
+    });
+    return true;
+  }
+  return false;
 }
 
 /** Settles a dispute: the auditor's view and a fresh oracle pass must agree, else INVALID after 24h. */
@@ -194,12 +233,13 @@ async function porTampered(ctx: Ctx, m: Doc<"markets">, onchainHex: string): Pro
 }
 
 /** Auditor: blind re-derivation of each fresh proposal, challenges when confident. */
-async function runAudit(ctx: Ctx): Promise<string> {
+async function runAudit(ctx: Ctx, late: () => boolean): Promise<string> {
     const log: string[] = [];
     try {
       const auditor = keypairFromEnv("AUDITOR_SECRET");
       const base = baseConnection();
       for (const m of await ctx.runQuery(internal.markets.byStatus, { status: "proposed" })) {
+        if (late()) break;
         try {
           if (m.chainId === undefined || !m.outcome) continue;
           const previous = await ctx.runQuery(internal.markets.lastVerdict, { marketId: m._id, role: "audit" });
