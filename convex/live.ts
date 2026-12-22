@@ -15,6 +15,7 @@ import { keypairFromEnv } from "../lib/buzzer/server";
 
 const TICK_MS = Number(process.env.LIVE_TICK_MS ?? 5_000);
 const RUN_MS = 50_000;
+const LOCK_MS = 70_000;
 /** Moves this big (probability points) get an AI one-liner. */
 const PULSE_MOVE = 0.05;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -37,8 +38,8 @@ async function pulseNote(question: string, from: number, to: number, clock: stri
 }
 
 /** Opens overtime and late added-time markets from the live loop; the 15-min creator is too slow for them. */
-async function openLate(ctx: ActionCtx, games: Game[], have: Set<string>, tried: Set<string>): Promise<void> {
-  if (!process.env.CREATOR_SECRET) return;
+async function openLate(ctx: ActionCtx, games: Game[], have: Set<string>, tried: Set<string>, deadline: number): Promise<void> {
+  if (!process.env.CREATOR_SECRET || Date.now() > deadline) return;
   const plan = (await lateCandidates(games, Math.floor(Date.now() / 1000))).filter((c) => !have.has(c.dedupeKey) && !tried.has(c.dedupeKey));
   if (!plan.length) return;
   // Same lock as the creator cron: both read next_market_id, so they must not create at once.
@@ -46,7 +47,8 @@ async function openLate(ctx: ActionCtx, games: Game[], have: Set<string>, tried:
   if (!token) return;
   try {
     for (const c of plan) tried.add(c.dedupeKey);
-    const r = await openMarkets(ctx, plan);
+    // The live deadline is under the 2 min creator lock too.
+    const r = await openMarkets(ctx, plan, deadline);
     await ctx.runMutation(internal.markets.agentRun, { agent: "Creator", role: "creator", ok: true, note: `live: opened ${r.opened}/${plan.length}${r.note ? `; ${r.note}` : ""}` });
   } catch (e) {
     await ctx.runMutation(internal.markets.agentRun, { agent: "Creator", role: "creator", ok: false, note: `live: ${String(e).slice(0, 200)}` });
@@ -59,10 +61,12 @@ export const run = internalAction({
   args: {},
   handler: async (ctx) => {
     if (process.env.BUZZER_BACKEND_OFF === "1" || !process.env.ORACLE_SECRET) return "off";
-    const token = await ctx.runMutation(internal.markets.acquireLock, { name: "live", ttlMs: 70_000 });
+    const token = await ctx.runMutation(internal.markets.acquireLock, { name: "live", ttlMs: LOCK_MS });
     if (!token) return "locked";
     const oracle = keypairFromEnv("ORACLE_SECRET");
     const started = Date.now();
+    // A slow tick (RPC, LLM pulses, market creation) must not write past the lock: the next run could overlap.
+    const deadline = started + LOCK_MS - 15_000;
     let ticks = 0;
     let sent = 0;
     const tried = new Set<string>();
@@ -76,6 +80,7 @@ export const run = internalAction({
         );
         ticks++;
         for (const r of results) {
+          if (Date.now() > deadline) break;
           const t = targets.find((x) => x.chainId === r.chainId)!;
           if (r.game) {
             await ctx.runMutation(internal.liveData.recordGame, {
@@ -101,7 +106,7 @@ export const run = internalAction({
           }
         }
         const games = [...new Map(results.flatMap((r) => (r.game ? [[r.game.key, r.game] as const] : []))).values()];
-        await openLate(ctx, games, new Set(targets.map((t) => t.key)), tried);
+        await openLate(ctx, games, new Set(targets.map((t) => t.key)), tried, deadline);
         if (!results.some((r) => r.game?.state === "in")) break;
         await sleep(TICK_MS);
       }
