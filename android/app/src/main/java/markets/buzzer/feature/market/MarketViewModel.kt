@@ -31,6 +31,7 @@ import markets.buzzer.data.api.Market
 import markets.buzzer.data.api.Quote
 import markets.buzzer.data.api.Team
 import markets.buzzer.data.api.TxRequest
+import kotlin.math.floor
 
 data class OrderUi(
     val side: String = "yes",
@@ -43,6 +44,12 @@ data class OrderUi(
     val placed: String? = null,
 ) {
     val margin get() = amount.toDoubleOrNull() ?: 0.0
+
+    /** Leverage the market allows now, whole steps from 1x to 3x; 3x until a quote says otherwise. */
+    val maxLev get() = floor(quote?.maxLeverage ?: 3.0).toInt().coerceIn(1, 3)
+
+    /** Takes [q] and pulls the picked leverage down to its cap, so the next quote and the order match what is shown. */
+    fun quoted(q: Quote?) = copy(quote = q, quoting = false, error = null).let { it.copy(leverage = leverage.coerceAtMost(it.maxLev)) }
 }
 
 private val DEPTH = listOf(10, 50, 100)
@@ -113,7 +120,7 @@ class MarketViewModel(private val app: AppContainer, private val id: String, sid
                 _order.update { o ->
                     when {
                         r == null -> o.copy(quote = null, quoting = false)
-                        r.isSuccess -> o.copy(quote = r.getOrNull(), quoting = false, error = null)
+                        r.isSuccess -> o.quoted(r.getOrNull())
                         else -> o.copy(quote = null, quoting = false, error = r.exceptionOrNull()?.message)
                     }
                 }
@@ -122,7 +129,7 @@ class MarketViewModel(private val app: AppContainer, private val id: String, sid
     }
 
     fun setSide(s: String) = _order.update { it.copy(side = s) }
-    fun setLeverage(l: Int) = _order.update { it.copy(leverage = l) }
+    fun setLeverage(l: Int) = _order.update { it.copy(leverage = l.coerceIn(1, it.maxLev)) }
     fun setAmount(text: String) = _order.update { it.copy(amount = text.filter { c -> c.isDigit() || c == '.' }.take(9)) }
     fun addAmount(x: Int) = _order.update { it.copy(amount = trim(it.margin + x)) }
     fun dismissPlaced() = _order.update { it.copy(placed = null) }

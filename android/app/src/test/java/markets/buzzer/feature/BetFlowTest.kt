@@ -5,8 +5,10 @@ import markets.buzzer.data.Step
 import markets.buzzer.data.api.Account
 import markets.buzzer.data.api.Game
 import markets.buzzer.data.api.Market
+import markets.buzzer.data.api.Quote
 import markets.buzzer.data.api.Team
 import markets.buzzer.data.chain.ChainState
+import markets.buzzer.feature.market.OrderUi
 import markets.buzzer.feature.market.yesTeam
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,5 +33,13 @@ class BetFlowTest {
         assertFalse(fresh.done(Step.Init))
         assertEquals(Step.Connect, Step.entries.first())
         assertFalse(fresh.complete)
+    }
+
+    @Test fun `a quote with a lower cap pulls the picked leverage down`() {
+        val o = OrderUi(leverage = 3).quoted(Quote(maxLeverage = 2.4))
+        assertEquals(2, o.leverage)
+        assertEquals(2, o.maxLev)
+        assertEquals(1, OrderUi(leverage = 2).quoted(Quote(maxLeverage = 0.5)).leverage)
+        assertEquals(3, OrderUi(leverage = 3).quoted(null).leverage)
     }
 }

@@ -36,7 +36,6 @@ import markets.buzzer.ui.components.Txt
 import markets.buzzer.ui.components.cents
 import markets.buzzer.ui.components.usd
 import markets.buzzer.ui.theme.Buzzer
-import kotlin.math.floor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,7 +52,7 @@ fun OrderSheet(market: Market, order: OrderUi, balance: Double?, vm: MarketViewM
     ) {
         val yes = order.side == "yes"
         val p = if (yes) market.yesPrice else 1 - market.yesPrice
-        val maxLev = floor(order.quote?.maxLeverage ?: 3.0).toInt().coerceIn(1, 3)
+        val maxLev = order.maxLev
         val short = balance != null && order.margin > balance
         Column(
             Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.8f, stiffness = 400f)).navigationBarsPadding().padding(24.dp),
@@ -89,7 +88,7 @@ fun OrderSheet(market: Market, order: OrderUi, balance: Double?, vm: MarketViewM
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Txt("Leverage", t.subhead, color = c.secondaryLabel)
-                Segmented((1..3).toList(), order.leverage.coerceAtMost(maxLev), { "${it}x" }, { if (it <= maxLev) vm.setLeverage(it) }, Modifier.weight(1f))
+                Segmented((1..3).toList(), order.leverage, { "${it}x" }, { if (it <= maxLev) vm.setLeverage(it) }, Modifier.weight(1f))
             }
             Summary(order, p)
             ErrorLine(order.error)
