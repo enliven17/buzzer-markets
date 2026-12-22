@@ -7,7 +7,7 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : "" };
   }
-  const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/live";
+  const url = typeof data.url === "string" && data.url.startsWith("/") && !data.url.startsWith("//") && !data.url.startsWith("/\\") ? data.url : "/live";
   event.waitUntil(
     self.registration.showNotification(data.title || "buzzer", {
       body: data.body || "",
