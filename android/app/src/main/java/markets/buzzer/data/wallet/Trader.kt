@@ -2,6 +2,7 @@ package markets.buzzer.data.wallet
 
 import com.solana.mobilewalletadapter.clientlib.ActivityResultSender
 import markets.buzzer.BuildConfig
+import markets.buzzer.data.api.ApiException
 import markets.buzzer.data.api.BuzzerApi
 import markets.buzzer.data.api.SolanaRpc
 import markets.buzzer.data.api.TxRequest
@@ -17,10 +18,9 @@ class Trader(private val api: BuzzerApi, private val rpc: SolanaRpc, private val
     suspend fun WalletOps.submit(request: TxRequest): String {
         val built = api.tx(request.copy(owner = owner))
         val bytes = Base64.getDecoder().decode(built.transaction)
-        return if (built.layer == "er") {
-            rpc.send(built.rpc, sign(bytes)).also { rpc.confirm(built.rpc, it) }
-        } else {
-            signAndSend(bytes).also { rpc.confirm(BuildConfig.BASE_RPC, it) }
-        }
+        val url = if (built.layer == "er") built.rpc else BuildConfig.BASE_RPC
+        val sig = if (built.layer == "er") rpc.send(url, sign(bytes)) else signAndSend(bytes)
+        if (!rpc.confirm(url, sig)) throw ApiException("Not confirmed in time. Check activity before trying again.")
+        return sig
     }
 }
