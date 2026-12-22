@@ -125,13 +125,14 @@ export function replayGameAt(base: Game, timeline: ReplayPoint[], start: number,
 }
 
 /** Recently finished NBA/NFL games that have a full timeline. */
-export async function replaySources(): Promise<ReplayData[]> {
+/** Finished games with enough play-by-play to replay. [skip] drops games already replayed before they count toward the two per league. */
+export async function replaySources(skip: (key: string) => boolean = () => false): Promise<ReplayData[]> {
   const out: ReplayData[] = [];
   for (const lg of LEAGUES.filter((l) => l.sport === "basketball" || l.sport === "football")) {
     const days = [0, 1, 2].map((d) => new Date(Date.now() - d * 86_400_000).toISOString().slice(0, 10).replace(/-/g, ""));
     for (const day of days) {
       const games = await scoreboard(lg, day).catch(() => [] as Game[]);
-      for (const g of games.filter((x) => x.state === "post")) {
+      for (const g of games.filter((x) => x.state === "post" && !skip(x.key))) {
         const data = await replayData(lg, g.eventId).catch(() => null);
         if (data && data.timeline.length >= 120) out.push(data);
         if (out.filter((o) => o.base.league.league === lg.league).length >= 2) break;

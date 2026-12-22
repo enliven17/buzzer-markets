@@ -146,7 +146,8 @@ export async function liveCandidates(
   }
   const wantReplays = all.some((g) => g.state === "in") ? 0 : Math.max(0, 2 - openReplays);
   if (wantReplays > 0 && out.length < max) {
-    const sources = (await replaySources()).filter((r) => ![...existing].some((k) => k.startsWith(`replay:${r.base.key}:`)));
+    const replayed = (key: string) => [...existing].some((k) => k.startsWith(`replay:${key}:`));
+    const sources = await replaySources(replayed);
     // Starts a minute out so the market is created and delegated before the first play.
     for (const r of sources.slice(0, Math.min(wantReplays, max - out.length))) out.push(replayCandidate(r, now + 60));
   }
