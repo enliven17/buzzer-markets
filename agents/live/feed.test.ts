@@ -192,3 +192,14 @@ test("candidate windows: added time 60'-88', overtime in OT, no main market afte
   const late = await lateCandidates([soccerAt(5100, "85'"), soccerAt(4200, "70'"), { ...nbaAt(5, 300, ["1", "1"]), key: "replay:nba:21:1" }], now);
   assert.deepEqual(late.map((c) => c.dedupeKey), ["espn-at:eng.1:20"]);
 });
+
+test("ESPN settles INVALID when played over 72h late or no result after 5 days", async () => {
+  const { givenUp, playedTooLate } = await import("../sources/sports");
+  const close = Date.parse("2026-12-20T20:00:00Z") / 1000;
+  assert.equal(playedTooLate(close, "2026-12-20T20:00Z"), false);
+  assert.equal(playedTooLate(close, "2026-12-23T19:00Z"), false);
+  assert.equal(playedTooLate(close, "2026-12-23T21:00Z"), true);
+  assert.equal(playedTooLate(close, undefined), false);
+  assert.equal(givenUp(close + 5 * 86_400, close), false);
+  assert.equal(givenUp(close + 5 * 86_400 + 1, close), true);
+});

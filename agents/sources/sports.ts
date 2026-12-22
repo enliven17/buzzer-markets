@@ -45,6 +45,11 @@ export function addedTimeGoal(details: GoalDetail[], finalGoals: number): boolea
   return late > 0 && finalGoals > goals.length - late;
 }
 
+/** Rules: a match played more than 72 hours after the market's scheduled close resolves INVALID. */
+export const playedTooLate = (closeTime: number, eventDate: string | undefined) => Date.parse(eventDate ?? "") / 1000 > closeTime + 3 * DAY;
+/** Five days past close with no usable result (not completed, side missing) resolves INVALID instead of pending forever. */
+export const givenUp = (now: number, closeTime: number) => now > closeTime + 5 * DAY;
+
 const ymd = (t: number) => new Date(t * 1000).toISOString().slice(0, 10).replace(/-/g, "");
 
 /** Points per game from an ESPN record summary ("W-D-L" with draws, else "W-L"). */
@@ -151,26 +156,29 @@ export async function resolveEspn(spec: Extract<ResolutionSpec, { kind: "espn" }
     const ev = [{ source: "ESPN", url: `https://www.espn.com/tennis/scoreboard`, fetchedAt: now, excerpt: JSON.stringify(c ?? { missing: spec.eventId }) }];
     const st = c?.status?.type;
     if (!c || !st?.completed) {
-      if (now > closeTime + 5 * DAY) return { verdict: "invalid", confidence: 0.95, method: "espn", reasoning: "Match not completed", evidence: ev };
+      if (givenUp(now, closeTime)) return { verdict: "invalid", confidence: 0.95, method: "espn", reasoning: "Match not completed", evidence: ev };
       return { verdict: "pending", confidence: 0, method: "espn", reasoning: `Match status ${st?.name ?? "unknown"}`, evidence: ev };
     }
     const me = c.competitors.find((x) => x.id === spec.teamId);
-    if (!me) return { verdict: "pending", confidence: 0, method: "espn", reasoning: "Player not found in result", evidence: ev };
+    if (!me) return { verdict: givenUp(now, closeTime) ? "invalid" : "pending", confidence: givenUp(now, closeTime) ? 0.95 : 0, method: "espn", reasoning: "Player not found in result", evidence: ev };
     return { verdict: me.winner ? "yes" : "no", confidence: 0.99, method: "espn", reasoning: `${spec.teamName} ${me.winner ? "won" : "did not win"}`, evidence: ev };
   }
   const url = `https://site.api.espn.com/apis/site/v2/sports/${spec.sport}/${spec.league}/summary?event=${spec.eventId}`;
-  const s = await getJson<{ header?: { competitions?: { status?: EspnEvent["status"]; competitors?: EspnCompetitor[]; details?: GoalDetail[] }[] } }>(url);
+  const s = await getJson<{ header?: { competitions?: { date?: string; status?: EspnEvent["status"]; competitors?: EspnCompetitor[]; details?: GoalDetail[] }[] } }>(url);
   const comp = s.header?.competitions?.[0];
   const status = comp?.status?.type;
   const addedTime = spec.market === "added-time";
   const goals = addedTime ? (comp?.details ?? []).filter((d) => d.scoringPlay && !d.shootout).map((d) => d.clock?.displayValue) : undefined;
-  const ev = [{ source: "ESPN", url, fetchedAt: now, excerpt: JSON.stringify({ status, competitors: comp?.competitors?.map((c) => ({ team: c.team.displayName, score: c.score, winner: c.winner })), goals }) }];
+  const ev = [{ source: "ESPN", url, fetchedAt: now, excerpt: JSON.stringify({ date: comp?.date, status, competitors: comp?.competitors?.map((c) => ({ team: c.team.displayName, score: c.score, winner: c.winner })), goals }) }];
   const cancelled = /CANCELED|POSTPONED|ABANDONED/i.test(status?.name ?? "");
   if (!status || !status.completed || cancelled) {
-    if ((cancelled && now > closeTime + 3 * DAY) || now > closeTime + 5 * DAY) {
+    if ((cancelled && now > closeTime + 3 * DAY) || givenUp(now, closeTime)) {
       return { verdict: "invalid", confidence: 0.95, method: "espn", reasoning: `Match not completed: ${status?.name ?? "unknown"}`, evidence: ev };
     }
     return { verdict: "pending", confidence: 0, method: "espn", reasoning: `Match status ${status?.name ?? "unknown"}`, evidence: ev };
+  }
+  if (playedTooLate(closeTime, comp?.date)) {
+    return { verdict: "invalid", confidence: 0.95, method: "espn", reasoning: `Played at ${comp?.date}, more than 72 hours after the scheduled close`, evidence: ev };
   }
   if (addedTime) {
     const total = (comp?.competitors ?? []).reduce((n, c) => n + Number(c.score ?? 0), 0);
@@ -185,7 +193,7 @@ export async function resolveEspn(spec: Extract<ResolutionSpec, { kind: "espn" }
     };
   }
   const team = comp?.competitors?.find((c) => c.team.id === spec.teamId);
-  if (!team) return { verdict: "pending", confidence: 0, method: "espn", reasoning: "Team not found in result", evidence: ev };
+  if (!team) return { verdict: givenUp(now, closeTime) ? "invalid" : "pending", confidence: givenUp(now, closeTime) ? 0.95 : 0, method: "espn", reasoning: "Team not found in result", evidence: ev };
   return {
     verdict: team.winner ? "yes" : "no",
     confidence: 0.99,
