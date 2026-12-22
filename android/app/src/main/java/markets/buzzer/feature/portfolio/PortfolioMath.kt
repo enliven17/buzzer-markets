@@ -22,7 +22,7 @@ data class Holding(val position: Position, val market: Market?, val game: Game? 
     /** Entry price per share from what went in (own margin plus borrowed funds). */
     val avgPrice: Double get() = if (position.shares > 0) (position.margin + position.debt) / position.shares else 0.0
 
-    /** Exit estimate at the current price, net of borrowed funds. */
+    /** What selling now returns: the pool exit (price impact and fee), net of borrowed funds and interest. */
     val value: Double get() = if (market == null) position.margin else valueAt(Long.MAX_VALUE)
 
     val unrealized: Double get() = value - position.margin
@@ -36,9 +36,14 @@ data class Holding(val position: Position, val market: Market?, val game: Game? 
     }
 
     /** Equity this position holds at [t]: its margin before it opened (still cash then), its exit value after. */
-    fun valueAt(t: Long): Double =
-        if (t < position.openedAt) position.margin
-        else (position.shares * priceAt(t) - position.debt - position.accrued).coerceAtLeast(0.0)
+    fun valueAt(t: Long): Double {
+        if (t < position.openedAt) return position.margin
+        val m = market
+        // Past points use the mark; now, an open market exits through the pool. Without liquidity data, the mark.
+        val gross = if (t == Long.MAX_VALUE && m != null && !resolved && m.liquidity > 0) exitValue(m.yesPrice, m.liquidity, yes, position.shares)
+            else position.shares * priceAt(t)
+        return (gross - position.debt - position.accrued).coerceAtLeast(0.0)
+    }
 }
 
 enum class Range(val label: String, val days: Long?) { Week("7d", 7), Month("30d", 30), All("All", null) }

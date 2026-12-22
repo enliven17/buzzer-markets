@@ -28,6 +28,14 @@ class PortfolioMathTest {
         assertEquals(h.value - 8, h.unrealized, 1e-9)
     }
 
+    @Test fun `value now is the pool exit like the web, net of debt`() {
+        // Expected figures from lib/buzzer/math.ts exitValue on the same pools.
+        val no = Holding(Position(1, "no", 20.0, debt = 2.0, margin = 8.0), market(0.4).copy(liquidity = 1000.0))
+        assertEquals(11.898571 - 2, no.value, 1e-6)
+        val yes = Holding(Position(1, "yes", 100.0, margin = 50.0), market(0.5).copy(liquidity = 200.0))
+        assertEquals(45.804093, yes.value, 1e-6)
+    }
+
     @Test fun `day change uses the price a day ago and margin before opening`() {
         val hist = listOf(PricePoint(now - 2 * DAY, 0.5), PricePoint(now - DAY / 2, 0.7))
         val old = Holding(Position(1, "yes", 10.0, margin = 5.0, openedAt = now - 3 * DAY), market(0.7, hist))
