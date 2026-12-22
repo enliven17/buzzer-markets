@@ -114,7 +114,7 @@ class MarketViewModel(private val app: AppContainer, private val id: String, sid
                     when {
                         r == null -> o.copy(quote = null, quoting = false)
                         r.isSuccess -> o.copy(quote = r.getOrNull(), quoting = false, error = null)
-                        else -> o.copy(quoting = false, error = r.exceptionOrNull()?.message)
+                        else -> o.copy(quote = null, quoting = false, error = r.exceptionOrNull()?.message)
                     }
                 }
             }
