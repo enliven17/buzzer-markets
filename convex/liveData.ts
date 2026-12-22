@@ -2,6 +2,7 @@
 
 import { v } from "convex/values";
 import { internalMutation, internalQuery, query } from "./_generated/server";
+import { STALE_GAME_MS } from "../lib/push";
 
 const nowSec = () => Math.floor(Date.now() / 1000);
 
@@ -87,11 +88,19 @@ export const pulses = query({
       .take(20),
 });
 
-/** Every game with a market, for the board and the score strip. */
+/**
+ * Live, upcoming and recent games with a market, for the board and the score strip, each with its
+ * market's chain id so callers join the light markets list instead of reading every market.
+ * A pre or in row the live loop stopped writing (market closed early) is frozen, so it is left out.
+ */
 export const board = query({
   args: {},
   handler: async (ctx) => {
-    const rows = await ctx.db.query("games").collect();
-    return rows.sort((a, b) => (a.state === "in" ? 0 : 1) - (b.state === "in" ? 0 : 1) || a.start - b.start);
+    const now = Date.now();
+    const byState = (state: string, since: number, max: number) =>
+      ctx.db.query("games").withIndex("by_state_updated", (q) => q.eq("state", state).gt("updatedAt", since)).take(max);
+    const rows = (await Promise.all([byState("in", now - STALE_GAME_MS, 100), byState("pre", now - STALE_GAME_MS, 100), byState("post", now - 2 * 86_400_000, 60)])).flat();
+    const chainIds = await Promise.all(rows.map(async (g) => (await ctx.db.get(g.marketId))?.chainId));
+    return rows.map((g, i) => ({ ...g, chainId: chainIds[i] })).sort((a, b) => (a.state === "in" ? 0 : 1) - (b.state === "in" ? 0 : 1) || a.start - b.start);
   },
 });

@@ -170,19 +170,19 @@ export interface BoardItem {
 /** Convex doc ids are not numeric; chain ids are. liveData queries take doc ids only. */
 export const isDocId = (id: string) => !/^\d+$/.test(id) && /^[a-z0-9]+$/i.test(id);
 
-/** Every game with a market, live first, each joined with its market. */
+/** Live, upcoming and recent games, live first, each joined with its market from the cached list. */
 export async function getBoard(): Promise<BoardItem[]> {
   if (CONVEX_ENABLED) {
     return safe(
       "liveData.board",
       async () => {
-        const rows = await cachedQuery(api.liveData.board, {});
-        const games = rows.flatMap((r) => toGame({ ...r, marketId: r.marketId }) ?? []);
-        const markets = await Promise.all(games.map((g) => cachedQuery(api.markets.get, { id: g.marketId }).catch(() => null)));
-        return games.map((game, i) => {
-          const m = markets[i];
-          const market = m ? toMarket(m) : null;
-          return { game, market: market ? toListItem(market) : null };
+        const [rows, markets] = await Promise.all([cachedQuery(api.liveData.board, {}), getMarkets()]);
+        const byChainId = new Map(markets.map((m) => [m.id, m]));
+        return rows.flatMap((r) => {
+          const game = toGame({ ...r, marketId: r.marketId });
+          if (!game) return [];
+          const market = r.chainId === undefined ? undefined : byChainId.get(String(r.chainId));
+          return [{ game, market: market ? toListItem(market) : null }];
         });
       },
       [],
