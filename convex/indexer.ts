@@ -21,7 +21,7 @@ type Gap = { before: string; head: string };
  * cursor stays put and later ticks keep paging backwards from the oldest read until they reach it,
  * then jump to the head the walk started at. Inserts dedupe by signature, so rereads are safe.
  */
-async function newEvents(conn: Connection, chainId: number, cursor: string | null, gap: Gap | null) {
+export async function newEvents(conn: Connection, chainId: number, cursor: string | null, gap: Gap | null) {
   const pda = marketPda(BigInt(chainId));
   const allSigs: Awaited<ReturnType<Connection["getSignaturesForAddress"]>> = [];
   let before = gap?.before;

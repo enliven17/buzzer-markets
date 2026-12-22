@@ -18,7 +18,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test:security": "tsx --test scripts/security.test.mjs scripts/por.test.mts",
-    "test": "tsx --test agents/live/*.test.ts"
+    "test": "tsx --test agents/live/*.test.ts scripts/indexer.test.mts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
