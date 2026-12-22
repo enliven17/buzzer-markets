@@ -43,6 +43,10 @@ export const run = internalAction({
             if (live.delegated) await sendIxs(er, crank, [ix.undelegateMarket(crank.publicKey, BigInt(m.chainId))], { er: true });
             else await sendIxs(base, crank, [ix.closeMarket({ payer: crank.publicKey, marketId: BigInt(m.chainId) })]);
             log.push(`closing #${m.chainId}`);
+          } else if (a.state === STATE.CLOSED && live.delegated) {
+            // close_market is permissionless and can run inside the rollup: bring it back or it is never resolved.
+            await sendIxs(er, crank, [ix.undelegateMarket(crank.publicKey, BigInt(m.chainId))], { er: true });
+            log.push(`undelegating closed #${m.chainId}`);
           } else if (a.state === STATE.CLOSED && !live.delegated) {
             await ctx.runMutation(internal.markets.patch, { id: m._id, fields: { status: "closed", delegated: false, priceYes: a.final_price_yes } });
             await ctx.runMutation(internal.markets.addTrail, {
