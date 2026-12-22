@@ -10,6 +10,7 @@ import { ed25519 } from "@noble/curves/ed25519";
 import bs58 from "bs58";
 import { DELEGATION_PROGRAM_ID, ENDPOINTS, STATE, activePositions, amm, decodeUser, ix, userPda } from "../lib/buzzer";
 import { baseConnection, erConnection, fetchConfig, fetchMarket } from "../lib/buzzer/server";
+import { openArgsError } from "../lib/leverage";
 
 const SIDES = { yes: 0, no: 1 } as const;
 
@@ -30,6 +31,8 @@ function poolOf(a: Awaited<ReturnType<typeof fetchMarket>>) {
 export const quote = internalAction({
   args: { marketId: v.number(), side: v.string(), margin: v.number(), leverage: v.number() },
   handler: async (_ctx, a) => {
+    const bad = openArgsError(a.margin, a.leverage);
+    if (bad) throw new Error(bad);
     const live = await fetchMarket(BigInt(a.marketId));
     if (!live) throw new Error("market not found");
     const side = SIDES[a.side as keyof typeof SIDES];
@@ -151,6 +154,8 @@ export const buildTx = internalAction({
         const side = SIDES[a.side as keyof typeof SIDES];
         if (side === undefined) throw new Error("side must be yes or no");
         if (a.action === "open") {
+          const bad = openArgsError(a.margin ?? NaN, a.leverage ?? 1);
+          if (bad) throw new Error(bad);
           const levBps = Math.round((a.leverage ?? 1) * 10_000);
           const margin = usd(a.margin);
           const q = amm.quoteOpen(poolOf(live).pool, side, Number(margin), levBps);

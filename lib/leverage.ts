@@ -241,3 +241,10 @@ export function valuePosition(position: Position, market: Pick<Market, "yesPrice
     liqPrice,
   };
 }
+
+/** Null when an open's margin (USDC) and leverage are usable, else the reason. Guards the public Agent API. */
+export function openArgsError(margin: number, leverage: number): string | null {
+  if (!Number.isFinite(margin) || margin <= 0) return "margin must be a positive number";
+  if (!Number.isFinite(leverage) || leverage < 1) return "leverage must be a number of at least 1";
+  return null;
+}
