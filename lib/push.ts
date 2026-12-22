@@ -4,6 +4,10 @@
 export const VAPID_PUBLIC_KEY = "BDxfxGpmGLr2nY8tgqPZ55WVcESPQabUPXcsnBzGUwTU2sUZvQGgTttGB2deE8b9VVETveYYuQt8rEO2CAX8xM8";
 
 export const MAX_FOLLOWS = 50;
+// shortcut: follow counts subs with a bounded scan and kickoffs reads at most this many; move follows to a (market, sub) table past ~500 real subs.
+export const MAX_SUBS = 500;
+/** A game snapshot older than this is frozen (its market left the live loop), not live. */
+export const STALE_GAME_MS = 10 * 60_000;
 
 /** Push services we deliver to. Anything else would let a client point our sender at any URL. */
 const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /^web\.push\.apple\.com$/, /\.push\.apple\.com$/];

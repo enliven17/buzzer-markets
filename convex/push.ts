@@ -4,7 +4,7 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, mutation, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { MAX_FOLLOWS, kickoffPayload, kickoffTargets, subscriptionError } from "../lib/push";
+import { MAX_FOLLOWS, MAX_SUBS, STALE_GAME_MS, kickoffPayload, kickoffTargets, subscriptionError } from "../lib/push";
 
 const subscription = v.object({
   endpoint: v.string(),
@@ -37,6 +37,9 @@ export const follow = mutation({
     if (!(await ctx.db.get(marketId))) throw new ConvexError("Unknown market");
     const keys = { p256dh: sub.keys.p256dh, auth: sub.keys.auth };
     if (!row) {
+      // Random endpoints on a real push host each make a row: bound new rows per minute and in total.
+      await limit(ctx, "push:new", 30);
+      if ((await ctx.db.query("pushSubs").take(MAX_SUBS)).length >= MAX_SUBS) throw new ConvexError("Alerts are full right now");
       await ctx.db.insert("pushSubs", { endpoint: sub.endpoint, ...keys, marketIds: [marketId], createdAt: Date.now() });
       return;
     }
@@ -65,7 +68,8 @@ export const kickoffs = internalMutation({
   args: {},
   handler: async (ctx) => {
     if (process.env.BUZZER_BACKEND_OFF === "1" || !process.env.VAPID_PRIVATE_KEY) return 0;
-    const games = (await ctx.db.query("games").withIndex("by_state", (q) => q.eq("state", "in")).collect()).filter((g) => !g.key.startsWith("replay:"));
+    const fresh = Date.now() - STALE_GAME_MS;
+    const games = (await ctx.db.query("games").withIndex("by_state_updated", (q) => q.eq("state", "in").gt("updatedAt", fresh)).take(200)).filter((g) => !g.key.startsWith("replay:"));
     if (!games.length) return 0;
     const payloads = new Map<Id<"markets">, ReturnType<typeof kickoffPayload>>();
     for (const g of games) {
@@ -73,8 +77,7 @@ export const kickoffs = internalMutation({
       if (m && !m.resolution?.replay) payloads.set(g.marketId, kickoffPayload({ id: g.marketId, away: g.away?.abbr ?? "Away", home: g.home?.abbr ?? "Home", priceYes: m.priceYes }));
     }
     if (!payloads.size) return 0;
-    // shortcut: scans every sub while any game is live; add a (market, sub) follows table past a few thousand subs.
-    const subs = await ctx.db.query("pushSubs").collect();
+    const subs = await ctx.db.query("pushSubs").take(MAX_SUBS);
     const targets = kickoffTargets(
       subs.map((s) => ({ id: s._id, marketIds: s.marketIds, notified: s.notified })),
       new Set(payloads.keys()),
@@ -83,7 +86,10 @@ export const kickoffs = internalMutation({
     for (const s of subs) {
       const mine = targets.filter((t) => t.subId === s._id).map((t) => t.marketId);
       if (!mine.length) continue;
-      await ctx.db.patch(s._id, { marketIds: s.marketIds.filter((m) => !mine.includes(m)), notified: [...(s.notified ?? []), ...mine].slice(-MAX_FOLLOWS) });
+      const marketIds = s.marketIds.filter((m) => !mine.includes(m));
+      // A sub with nothing left to alert would only hold a slot under MAX_SUBS.
+      if (marketIds.length) await ctx.db.patch(s._id, { marketIds, notified: [...(s.notified ?? []), ...mine].slice(-MAX_FOLLOWS) });
+      else await ctx.db.delete(s._id);
       for (const m of mine) sends.push({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth, payload: payloads.get(m)! });
     }
     if (sends.length) await ctx.scheduler.runAfter(0, internal.pushSend.sendKickoffs, { sends });
