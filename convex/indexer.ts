@@ -13,29 +13,48 @@ import { baseConnection, erConnection } from "../lib/buzzer/server";
 
 const TICK_EVERY = 15 * 60;
 
-async function newEvents(conn: Connection, chainId: number, cursor: string | null) {
+/** A backfill walk in progress: older signatures still to read, and the newest one seen when it started. */
+type Gap = { before: string; head: string };
+
+/**
+ * Reads up to 100 signatures newer than the cursor. More than that in one tick opens a gap: the
+ * cursor stays put and later ticks keep paging backwards from the oldest read until they reach it,
+ * then jump to the head the walk started at. Inserts dedupe by signature, so rereads are safe.
+ */
+async function newEvents(conn: Connection, chainId: number, cursor: string | null, gap: Gap | null) {
   const pda = marketPda(BigInt(chainId));
   const allSigs: Awaited<ReturnType<Connection["getSignaturesForAddress"]>> = [];
-  let before: string | undefined;
+  let before = gap?.before;
+  let complete = false;
   for (let page = 0; page < 4; page++) {
     const batch = await conn.getSignaturesForAddress(pda, { limit: 25, ...(cursor ? { until: cursor } : {}), ...(before ? { before } : {}) });
     allSigs.push(...batch);
-    if (batch.length < 25) break;
+    if (batch.length < 25) {
+      complete = true;
+      break;
+    }
     before = batch[batch.length - 1].signature;
   }
   const out: { sig: string; events: ReturnType<typeof eventsFromLogs> }[] = [];
   let head = cursor;
+  let allRead = true;
   for (const s of [...allSigs].reverse()) {
     if (s.err) {
       head = s.signature;
       continue;
     }
     const tx = await conn.getTransaction(s.signature, { maxSupportedTransactionVersion: 0 }).catch(() => null);
-    if (!tx) break; // Stop advancing cursor on transient RPC miss so we retry next tick without losing trades.
+    if (!tx) {
+      allRead = false;
+      break; // Stop advancing on a transient RPC miss so we retry next tick without losing trades.
+    }
     out.push({ sig: s.signature, events: eventsFromLogs(tx.meta?.logMessages ?? []) });
     head = s.signature;
   }
-  return { out, head };
+  if (!allRead && (gap || !complete)) return { out, cursor, gap }; // Retry this window next tick.
+  if (!complete) return { out, cursor, gap: { before: allSigs[allSigs.length - 1].signature, head: gap?.head ?? allSigs[0].signature } };
+  if (gap) return { out, cursor: gap.head, gap: null };
+  return { out, cursor: head, gap: null };
 }
 
 export async function runIndexer(ctx: ActionCtx): Promise<string> {
@@ -54,6 +73,11 @@ export async function runIndexer(ctx: ActionCtx): Promise<string> {
     tickVolume: number;
   }[] = [];
   const changed: { row: (typeof rows)[number]; delegated: boolean }[] = [];
+  const gaps = new Map((await ctx.runQuery(internal.markets.gapCursors, {})).map((c) => [c.name, c.value]));
+  const gapOf = (name: string): Gap | null => {
+    const [before, head] = gaps.get(`gap:${name}`)?.split(":") ?? [];
+    return before && head ? { before, head } : null;
+  };
 
   for (let i = 0; i < rows.length; i += 90) {
     const chunk = rows.slice(i, i + 90);
@@ -72,7 +96,12 @@ export async function runIndexer(ctx: ActionCtx): Promise<string> {
       const trades = Number(a.trades);
       const moved = Math.abs(m.lastP - priceYes) > 0.001;
       const due = now - m.lastT >= TICK_EVERY;
-      if (!moved && !due && trades === m.trades) return;
+      // An open backfill walk keeps going even once the trade count has caught up.
+      const walking = !!gapOf(`sig:${isDelegated ? "er" : "base"}:${m.chainId}`);
+      if (!moved && !due && trades === m.trades) {
+        if (walking) changed.push({ row: m, delegated: isDelegated });
+        return;
+      }
       updates.push({
         id: m.id,
         priceYes,
@@ -82,7 +111,7 @@ export async function runIndexer(ctx: ActionCtx): Promise<string> {
         tick: moved || due,
         tickVolume: Math.max(0, volume - m.volume),
       });
-      if (trades !== m.trades) changed.push({ row: m, delegated: isDelegated });
+      if (trades !== m.trades || walking) changed.push({ row: m, delegated: isDelegated });
     });
   }
   if (updates.length) await ctx.runMutation(internal.markets.recordSyncBatch, { rows: updates });
@@ -91,7 +120,9 @@ export async function runIndexer(ctx: ActionCtx): Promise<string> {
   for (const { row: m, delegated } of changed) {
     const cursorName = `sig:${delegated ? "er" : "base"}:${m.chainId}`;
     const cursor = await ctx.runQuery(internal.markets.getCursor, { name: cursorName });
-    const { out, head } = await newEvents(delegated ? er : base, m.chainId, cursor);
+    const gap = gapOf(cursorName);
+    const next = await newEvents(delegated ? er : base, m.chainId, cursor, gap);
+    const { out } = next;
     const tradeRows = out.flatMap(({ sig, events }) =>
       events
         .filter((e) => (e.name === "PositionOpened" || e.name === "PositionClosed") && Number(e.data.market_id) === m.chainId)
@@ -113,8 +144,15 @@ export async function runIndexer(ctx: ActionCtx): Promise<string> {
           };
         }),
     );
-    if (tradeRows.length || head !== cursor) {
-      traded += await ctx.runMutation(internal.markets.insertTradesAndCursor, { rows: tradeRows, cursorName, cursor: head ?? "" });
+    const gapValue = next.gap ? `${next.gap.before}:${next.gap.head}` : "";
+    const gapChanged = gapValue !== (gap ? `${gap.before}:${gap.head}` : "");
+    if (tradeRows.length || next.cursor !== cursor || gapChanged) {
+      traded += await ctx.runMutation(internal.markets.insertTradesAndCursor, {
+        rows: tradeRows,
+        cursorName,
+        cursor: next.cursor ?? "",
+        ...(gapChanged ? { gap: gapValue } : {}),
+      });
     }
   }
   return `synced ${updates.length}/${rows.length}, trades ${traded}`;

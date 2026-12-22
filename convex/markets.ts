@@ -416,9 +416,17 @@ export const recordSyncBatch = internalMutation({
   },
 });
 
+/** Indexer backfill walks in progress, stored as cursors named "gap:<cursor name>" with value "before:head". */
+export const gapCursors = internalQuery({
+  args: {},
+  handler: async (ctx) =>
+    (await ctx.db.query("cursors").withIndex("by_name", (q) => q.gte("name", "gap:").lt("name", "gap;")).take(500)).map(({ name, value }) => ({ name, value })),
+});
+
 export const insertTradesAndCursor = internalMutation({
-  args: { rows: v.array(v.any()), cursorName: v.string(), cursor: v.string() },
-  handler: async (ctx, { rows, cursorName, cursor }) => {
+  /** gap: omitted leaves the walk as is, "" ends it. */
+  args: { rows: v.array(v.any()), cursorName: v.string(), cursor: v.string(), gap: v.optional(v.string()) },
+  handler: async (ctx, { rows, cursorName, cursor, gap }) => {
     let added = 0;
     const live = await liveDays(ctx);
     for (const r of rows as Omit<Doc<"trades">, "_id" | "_creationTime">[]) {
@@ -440,6 +448,12 @@ export const insertTradesAndCursor = internalMutation({
       const row = await ctx.db.query("cursors").withIndex("by_name", (q) => q.eq("name", cursorName)).first();
       if (row) await ctx.db.patch(row._id, { value: cursor });
       else await ctx.db.insert("cursors", { name: cursorName, value: cursor });
+    }
+    if (gap !== undefined) {
+      const row = await ctx.db.query("cursors").withIndex("by_name", (q) => q.eq("name", `gap:${cursorName}`)).first();
+      if (row && gap) await ctx.db.patch(row._id, { value: gap });
+      else if (row) await ctx.db.delete(row._id);
+      else if (gap) await ctx.db.insert("cursors", { name: `gap:${cursorName}`, value: gap });
     }
     return added;
   },
